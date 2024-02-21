@@ -120,6 +120,7 @@ but not (or null shelf) ?
     ;; we need to exclude shelf, or we'll get an error on mito:insert-dao if the field is NIL.
     ;; shelf
     shelf-id
+    shelf2-id
     ))
 
 (defgeneric form-fields (form)
@@ -145,7 +146,9 @@ but not (or null shelf) ?
 
   Widgets are: :textarea, :datetime-local… TBC
 
-  Shall we infer the widgets more thoroughly?"))
+  Shall we infer the widgets more thoroughly?")
+  (:method (form)
+    (dict)))
 
 (defun validate-ok (&optional it)
   (declare (ignorable it))
@@ -165,14 +168,27 @@ but not (or null shelf) ?
 
 ;; That's a second way to define form inputs isn't it?
 ;; We added field-input first, but it's to render HTML.
-(defgeneric render-widget (form field widget)
+(defgeneric render-widget (form field widget &key name)
   (:documentation "Return HTML to render a widget given a form, a field name (symbol), a widget type (keyword).
 
   The user simply chooses the widget type and doesn't write HTML.
 
+  NAME: the column type field (symbol). If \"shelf2\" refers to the \"shelf\" table, FIELD is \"shelf2\" and NAME must be \"shelf\".
+
   See also `field-input'.")
-  (:method (form field widget)
+  (:method (form field widget &key name)
     (case widget
+      (:select
+          (let ((objects (mito:select-dao field)))
+            (log:info "caution: we expect ~a objects to have an ID and a NAME field" field)
+            (djula:render-template* *select-input* nil
+                                    :name (or name field)
+                                    :options objects
+                                    :empty-choice t
+                                    :empty-choice-label (format nil "-- choose a ~a… --"
+                                                                (str:downcase field))
+                                    :label field
+                                    :select-id (format nil "~a-select" (str:downcase field)))))
       (:textarea
        (format nil "<div class=\"field\">
 <label class=\"label\"> ~a </label>
@@ -199,13 +215,17 @@ but not (or null shelf) ?
 ;;;
 
 (defgeneric field-input (form field)
-  (:documentation "Return HTML for this field. It's important to have a name=\"FIELD\" for each input, so that they appear in POST parameters.")
+  (:documentation "Return HTML for this field. It's important to have a name=\"FIELD\" for each input, so that they appear in POST parameters.
+
+  This is the method called by the form creation. When we find a widget specified for a field, we call render-widget.
+
+  A user can subclass this method and return HTML or just set the widget type and let the default rendering.")
   (:method (form field)
     (declare (ignorable form))
     (cond
       ((field-is-related-column field)
        (log:info "render column for ~a" field)
-       (render-widget form field (input-field-widget form field)))
+       (render-widget form (field-is-related-column field) :select :name field))
       ((not (null (input-field-widget form field)))
        (render-widget form field (input-field-widget form field)))
       (t
