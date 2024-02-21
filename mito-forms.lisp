@@ -316,6 +316,20 @@ ok!
   (params-keywords-alist (params-symbols-alist params)))
 
 
+(defun field-is-related-column (field)
+  "The Mito table-column-type of this field (symbol) is a DB table (listed in our *tables*).
+
+  Return: field symbol or nil."
+  (let* ((slot (mito.class:find-slot-by-name 'book (alexandria:symbolicate (str:upcase field))))
+         (column-type (and slot (mito.class:table-column-type slot))))
+    (find column-type (tables))))
+#++
+(field-is-related-column 'shelf)
+;; SHELF
+#++
+(field-is-related-column 'title)
+;; NIL
+
 (defun replace-related-objects (params)
   "If a parameter is a related column, find the object by its ID and put it in the PARAMS alist.
   Change the alist in place.
