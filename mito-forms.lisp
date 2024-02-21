@@ -90,8 +90,8 @@ but not (or null shelf) ?
 
 ;; => automatically create a <table>-form class for all tables.
 
-
 (defparameter book-form (make-instance 'book-form :model 'book))
+
 
 (defparameter *select-input* (djula:compile-template* "mito-admin/templates/includes/select.html"))
 
@@ -104,6 +104,10 @@ but not (or null shelf) ?
       (setf fields
             ;; Use direct slots.
             ;; If we get all slot names, we get MITO.DAO.MIXIN::SYNCED and the like.
+            ;;TODO: exclude -ID fields.
+            ;;(mito.class:table-column-type (mito.class:find-slot-by-name 'book 'shelf-id))
+            ;; SHELF
+            ;; => it's a table, so exclude shelf-id.
             (class-direct-slot-names model)))))
 
 (defmethod exclude-fields (book-form)
@@ -112,7 +116,7 @@ but not (or null shelf) ?
     publisher-ascii
     authors-ascii
     datasource
-    ;; todo: handle relations
+    ;; ongoing: handle relations
     ;; we need to exclude shelf, or we'll get an error on mito:insert-dao if the field is NIL.
     ;; shelf
     shelf-id
@@ -132,19 +136,88 @@ but not (or null shelf) ?
                   (form-fields (make-instance 'book-form :model 'book))
                   '(COVER-URL SHELF-ID SHELF AUTHORS PUBLISHER DATE-PUBLICATION PRICE ISBN TITLE DETAILS-URL))))
 
+
+;;;
+;;; How best define the input types/widgets ?
+;;;
+(defgeneric input-fields (form)
+  (:documentation "Define the fields' widgets. Return: a hash-table with key (field symbol name) and property list with keys: :widget, :validator…
+
+  Widgets are: :textarea, :datetime-local… TBC
+
+  Shall we infer the widgets more thoroughly?"))
+
+(defun validate-ok (&optional it)
+  (declare (ignorable it))
+  (print "ok!"))
+
+(defmethod input-fields ((form book-form))
+  ;; Here we don't use another class to not bother with special :widget slots and a metaclass…
+  (dict 'review (list :widget :textarea :validator #'validate-ok)
+        'date-publication (list :widget :datetime-local)))
+
+;; so, an "accessor":
+(defun input-field-widget (form field)
+  (access:accesses (input-fields form) field :widget))
+#+(or)
+(input-field-widget BOOK-FORM 'review)
+;; :TEXTAREA
+
+;; That's a second way to define form inputs isn't it?
+;; We added field-input first, but it's to render HTML.
+(defgeneric render-widget (form field widget)
+  (:documentation "Return HTML to render a widget given a form, a field name (symbol), a widget type (keyword).
+
+  The user simply chooses the widget type and doesn't write HTML.
+
+  See also `field-input'.")
+  (:method (form field widget)
+    (case widget
+      (:textarea
+       (format nil "<div class=\"field\">
+<label class=\"label\"> ~a </label>
+ <div class=\"control\">
+  <textarea name=\"~a\" class=\"input\" rows=\"5\"> </textarea>
+</div>
+</div>" field field))
+      (:datetime-local
+       (format nil "<div class=\"field\">
+<label class=\"label\"> ~a </label>
+ <div class=\"control\">
+  <input type=\"datetime-local\" name=\"~a\" class=\"input\"> </input>
+</div>
+</div>" field field))
+      (t
+       (format nil "<div> todo for ~a </div>" field)))))
+
+;;;
+;;; end of input types/widgets experiment.
+;;;
+
+;;;
 ;;; Let's continue and generate a form.
+;;;
 
 (defgeneric field-input (form field)
   (:documentation "Return HTML for this field. It's important to have a name=\"FIELD\" for each input, so that they appear in POST parameters.")
   (:method (form field)
     (declare (ignorable form))
-    (format nil "<div class=\"field\">
+    (cond
+      ((field-is-related-column field)
+       (log:info "render column for ~a" field)
+       (render-widget form field (input-field-widget form field)))
+      ((not (null (input-field-widget form field)))
+       (render-widget form field (input-field-widget form field)))
+      (t
+       (format nil "<div class=\"field\">
 <label class=\"label\"> ~a </label>
  <div class=\"control\">
   <input name=\"~a\" class=\"input\" type=\"text\"> </input>
 </div>
-</div>" field field)))
+</div>" field field)))))
 
+;; We can override an input fields for a form & field name
+;; by returning HTML.
 (defmethod field-input ((form book-form) (field (eql 'shelf)))
   (let ((shelves (mito:select-dao field)))
     (djula:render-template* *select-input* nil
