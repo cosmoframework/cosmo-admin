@@ -24,6 +24,16 @@ Openbookstore admin · {{ table }}
       <td>
         <a href="/admin/{{table}}/{{ record.id }}"> {{ record }} </a>
       </td>
+      <td>
+        <form action="/admin/{{table}}/{{ record.id }}/delete" method="POST"
+            onsubmit="return confirm('Are you sure to delete this record?');">
+          <button class="button is-danger" >
+            <span class="icon">
+              <i class="fas fa-trash"></i>
+            </span>
+          </button>
+        </form>
+      </td>
     </tr>
     {% endfor %}
 
