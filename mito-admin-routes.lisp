@@ -94,3 +94,8 @@
     (render-table table
                   :records records
                   :search-value q)))
+
+(defun toggle-devel-profile (&optional (val nil val-p))
+  "Show Lisp errors in the browser."
+  (setf hunchentoot:*catch-errors-p* (if val-p val t))
+  (setf hunchentoot:*show-lisp-errors-p* (if val-p val t)))
