@@ -78,3 +78,19 @@
        (mapcar #'bookshops.messages:add-message (access action :messages))
        (hunchentoot:redirect (access action :redirect)))))
   )
+
+
+;;;
+;;; section: search
+;;;
+
+(easy-routes:defroute route-admin-table-search ("/admin/:table/search" :method :get) (q)
+  "Search records.
+
+  Search on the table or form `search-fields'."
+  (log:info "search! " q)
+  (let* ((table (alexandria:symbolicate (str:upcase table)))
+         (records (search-records table q)))
+    (render-table table
+                  :records records
+                  :search-value q)))
