@@ -258,13 +258,17 @@ but not (or null shelf) ?
 ;;; section: let's continue and generate a form.
 ;;;
 
-(defgeneric field-input (form field &key record)
+(defgeneric field-input (form field &key record errors value)
   (:documentation "Return HTML for this field. It's important to have a name=\"FIELD\" for each input, so that they appear in POST parameters.
 
-  This is the method called by the form creation. When we find a widget specified for a field, we call render-widget.
+  When a record is given, pre-fill the form inputs.
+
+  When an errors list is given, show them.
+
+  This is the method called by the form creation and edition. When we find a widget specified for a field, we call render-widget.
 
   A user can subclass this method and return HTML or just set the widget type and let the default rendering.")
-  (:method (form field &key record)
+  (:method (form field &key record errors value)
     (declare (ignorable form))
     (cond
       ((field-is-related-column field)
@@ -281,11 +285,22 @@ but not (or null shelf) ?
          <div class=\"control\">
            <input name=\"~a\" class=\"input\" type=\"text\" ~a> </input>
          </div>
+          ~a
         </div>"
                field
                field
-               (if record
-                   (format nil "value=\"~a\"" (slot-value? record field))
+               (cond
+                 (record
+                  (format nil "value=\"~a\"" (slot-value? record field)))
+                 (value
+                  (format nil "value=\"~a\"" value))
+                 (t
+                  ""))
+               ;; XXX: use templates to render those fields. It gets messy with errors.
+               (if errors
+                   (with-output-to-string (s)
+                     (loop for error in errors
+                           do (format s "<p class=\"help is-danger\"> ~a </p>" error)))
                    "")
                )))))
 
@@ -484,6 +499,14 @@ ok!
   (assert (not (equal (cdr (assoc "SHELF" params :test #'equal))
                       "1"))))
 
+(defun merge-fields-and-params (fields params-alist)
+  (loop for field in fields
+        for field/value = (assoc field params-alist)
+        if field/value
+          collect field/value
+        else
+          collect `(,field . nil)))
+
 ;; ???: we dispatch on table (symbol), but we use a form object,
 ;; and we always create a new form object. Are the two useful?
 (defgeneric save-record (table &key params record &allow-other-keys)
@@ -500,13 +523,17 @@ ok!
            (inputs (collect-slot-inputs form fields))
            (keywords (params-keywords params))
            (params-symbols-alist (params-symbols-alist params))
+           ;; help preserve order? nope.
+           (fields/values (merge-fields-and-params fields params-symbols-alist))
            (record-provided (and record))
            (model (slot-value form 'model))
            (errors nil))
 
       ;;ONGOING: form validation…
-      (multiple-value-bind (status errors)
-          (validate-form form params-symbols-alist)
+      ;; (multiple-value-bind (status errors)
+      (multiple-value-bind (status inputs)
+          ;; (validate-form form params-symbols-alist)
+          (validate-collect-slot-inputs form fields/values)
         (unless status
           (log:info status errors)
           (return-from save-record
@@ -514,7 +541,8 @@ ok!
              :status :error
              :render (list *admin-create-record* nil
                            ;; errors:
-                           :errors errors
+                           ;; :errors errors
+                           :errors (list "Invalid form. Please fix the errors below.")
                            :form form
                            :target (form-target form)
                            :fields fields

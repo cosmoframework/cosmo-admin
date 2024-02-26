@@ -81,7 +81,8 @@
        ;; Does my messages helper work? nope
        ;; Does it in the session activated?
        (mapcar #'bookshops.messages:add-message (access action :messages))
-       (hunchentoot:redirect (access action :redirect)))))
+       (hunchentoot:redirect (or (access action :redirect)
+                                 (error "The URL to redirect to is null."))))))
   )
 
 

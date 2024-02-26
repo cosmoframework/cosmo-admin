@@ -14,51 +14,6 @@
     :constraints (list (clavier:not-blank))
     :formatter #'identity)))
 
-#|
-Mito metaclass: create relational reader methods.
-
-(defmethod initialize-instance :around ((class dao-table-mixin) &rest initargs
-                                        &key conc-name &allow-other-keys)
-  (let ((*conc-name* (first conc-name)))
-    (let ((class (apply #'call-next-method class initargs)))
-      (add-relational-readers class initargs)
-      class)))
-
-(defmethod reinitialize-instance :around ((class dao-table-mixin) &rest initargs
-                                          &key conc-name &allow-other-keys)
-  (let ((*conc-name* (first conc-name)))
-    (let ((class (apply #'call-next-method class initargs)))
-      (add-relational-readers class initargs)
-      class)))
-
-(defun add-relational-readers (class initargs)
-  (loop for column in (table-direct-column-slots class)
-        for col-type = (table-column-type column)
-        when (and (symbolp col-type)
-                  (not (null col-type))
-                  (not (keywordp col-type)))
-        do (let* ((name (c2mop:slot-definition-name column))
-                  ;; FIXME: find-class returns NIL if the class is this same class
-                  (rel-class (find-class col-type)))
-             (dolist (reader (c2mop:slot-definition-readers column))
-               (make-relational-reader-method reader class name rel-class)))))
-
-(defun make-relational-reader-method (func-name class slot-name rel-class)
-  (let ((generic-function
-          (ensure-generic-function func-name :lambda-list '(object))))
-    (add-method
-     generic-function
-     (make-instance 'standard-method
-                    :lambda-list '(object)
-                    :qualifiers ()
-                    :specializers (list class)
-                    :function
-                    (let ((calledp nil))
-                      (lambda (object &rest ignore)
-                        (declare (ignore ignore))
-                        ;; etc
-                        (values)))))))
-|#
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (ql:quickload "clavier"))
@@ -79,11 +34,20 @@ Mito metaclass: create relational reader methods.
                     (clavier:len :max 200)
                     (clavier:len :min 2))))
 
+(defmethod validators ((obj (eql 'book)))
+  (dict 'isbn (clavier:len :min 10 :max 13)
+        'title (make-instance 'clavier:not-equal-to-validator :object "test")))
+
 (defun field-validators (table field)
   ;; f**, access returns NIL,T ??
-  (gethash field (validators table)))
+  (uiop:ensure-list
+   (gethash field (validators table))))
+
+#+test-openbookstore
+(validate-field 'book 'isbn "123")
 
 (defgeneric validate-field (table field val)
+  (:documentation "Return two values: T if the field passes validation, a list of messages.")
   (:method (table field val)
     (let ((validators (field-validators table field))
           (messages '())
@@ -103,7 +67,9 @@ Mito metaclass: create relational reader methods.
 (validate-field 'place 'name "rst")
 
 (defgeneric validate-form (form field/values)
-  (:documentation "values: alist with field name (symbol) and its value.")
+  (:documentation "values: alist with field name (symbol) and its value.
+
+  We prefer to use `validate-collect-slot-inputs'.")
   (:method (form field/values)
     (let ((messages nil)
           (ok t)
@@ -130,3 +96,25 @@ Mito metaclass: create relational reader methods.
   ;; name too short:
   (validate-form (make-form 'place) '((name . "t")))
   )
+
+(defgeneric validate-collect-slot-inputs (form fields/values)
+  (:documentation "Return two values: t if all fields pass validation and a plist of field inputs. When the field isn't validated against the given input value, add an error message under the field input.")
+  (:method (form fields/values)
+    (let ((inputs nil)
+          (ok t)
+          (table (slot-value form 'model)))
+      (loop for (field . value) in fields/values
+            do (multiple-value-bind (status msgs)
+                   (validate-field table field value)
+                 (unless status
+                   (setf ok nil))
+                 (push (list :name field
+                             :html (field-input form field :errors msgs :value value))
+                       inputs)))
+      (values ok inputs))))
+
+#+(or)
+;; Must return NIL and the HTML contain a validation error:
+(validate-collect-slot-inputs (make-form 'place) '((name . "t")))
+
+;; TODO: allow blank field and validate only if non blank.
