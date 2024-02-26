@@ -72,6 +72,9 @@ but not (or null shelf) ?
     :initform nil
     :accessor fields
     :documentation "List of field names to render in the form.")
+   (input-fields
+    :initform nil
+    :documentation "Hash-table. See the `input-fields' method.")
    (exclude-fields
     :initarg :exclude-fields
     :initform nil
@@ -95,7 +98,12 @@ but not (or null shelf) ?
     :initarg :edit-target
     :initform "/admin/:table/:id/edit"
     :documentation "The form URL POST target when updating a record.
-      Allows a :table and a :id placeholder. Use with `edit-form-target'.")))
+      Allows a :table and a :id placeholder. Use with `edit-form-target'.")
+
+   (validators
+    :initargs :validators
+    :accessor validators
+    :documentation "Hash-table: key (field symbol) to a validator function.")))
 
 (defclass book-form (form)
   ())
@@ -417,8 +425,13 @@ ok!
   "Set to T to not have the debugger on an error. We could use hunchentoot's *catch-errors*.")
 
 (defun params-symbols-alist (params)
- (loop for (field . val) in params
-       collect (cons (alexandria:symbolicate (str:upcase field)) val)))
+  "Transform this alist of strings to an alist of symbols."
+  (loop for (field . val) in params
+        collect (cons (alexandria:symbolicate (str:upcase field)) val)))
+
+#+(or)
+(params-symbols-alist '(("NAME" . "test")))
+;; ((NAME . "test"))
 
 (defun params-keywords-alist (params)
  (loop for (field . val) in params
@@ -426,6 +439,9 @@ ok!
 
 (defun params-keywords (params)
   (params-keywords-alist (params-symbols-alist params)))
+#+(or)
+(params-keywords '(("TITLE" . "test")))
+;; ((:TITLE . "test"))
 
 
 (defun field-is-related-column (field)
@@ -488,7 +504,25 @@ ok!
            (model (slot-value form 'model))
            (errors nil))
 
-      ;;TODO: form validation…
+      ;;ONGOING: form validation…
+      (multiple-value-bind (status errors)
+          (validate-form form params-symbols-alist)
+        (unless status
+          (log:info status errors)
+          (return-from save-record
+            (dict
+             :status :error
+             :render (list *admin-create-record* nil
+                           ;; errors:
+                           :errors errors
+                           :form form
+                           :target (form-target form)
+                           :fields fields
+                           :inputs inputs
+                           :table table
+                           ;; global display
+                           :tables (tables))))
+         ))
 
       ;; Create or update?
       (cond
@@ -556,7 +590,7 @@ ok!
         :status :success
         :redirect (if record
                       (view-record-target form (mito:object-id record))
-                      (view-table-target form))
+                      (table-target form))
         ;; Use my messages.lisp helper?
         :successes (list "record created"))
        record)
