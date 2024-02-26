@@ -6,7 +6,6 @@
 (defparameter *admin-record* (djula:compile-template* "mito-admin/templates/record.html"))
 
 (defgeneric render-record (table id)
-  ;; TODO: see related column (book shelf)
   (:method (table id)
     (let* ((form (make-form table))
            (record (mito:find-dao table :id id))
