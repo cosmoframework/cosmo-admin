@@ -106,3 +106,6 @@
   "Show Lisp errors in the browser."
   (setf hunchentoot:*catch-errors-p* (if val-p val t))
   (setf hunchentoot:*show-lisp-errors-p* (if val-p val t)))
+
+#+(or)
+(toggle-devel-profile nil)
