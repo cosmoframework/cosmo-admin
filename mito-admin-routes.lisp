@@ -6,6 +6,7 @@
 (in-package :openbookstore.models)
 
 (djula:def-filter :render-object-field (obj val)
+  (declare (ignorable obj val))
   (format nil "hello"))
 
 (easy-routes:defroute route-admin-index ("/admin/" :method :get) ()
