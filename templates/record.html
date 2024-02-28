@@ -16,6 +16,16 @@ Openbookstore admin · {{ record }}
   </div>
 
   <div class="column">
+    <a class="button is-info is-light"
+        href="/admin/{{ table | lower }}/create"
+        title="create">
+      <span class="icon">
+        <i class="fas fa-plus"></i>
+      </span>
+    </a>
+  </div>
+
+  <div class="column">
     <a class="button" href="/admin/{{ table | lower }}/{{ record.id }}/edit">
       <span class="icon">
         <i class="fas fa-edit"></i>
