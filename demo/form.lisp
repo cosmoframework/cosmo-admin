@@ -1,0 +1,56 @@
+
+(in-package :cosmo-admin-demo)
+
+
+;; We currently define these manually, it's in the todo list to automatize it.
+(defclass book-form (mito-admin::form)
+  ())
+(defparameter book-form (make-instance 'book-form :model 'book))
+
+
+(defclass shelf-form (mito-admin::form)
+  ())
+(defparameter shelf-form (make-instance 'shelf-form :model 'shelf))
+;; TODO: rayon enregistré ? Mais pas bien affiché.
+;; Sûrement la détection de modèle relié pétée.
+
+
+(defmethod mito-admin::exclude-fields (book-form)
+  "Return a list of field names (symbols) to exclude from the creation form."
+  '(title-ascii
+    ;; ONGOING: handle relations
+    ;; we need to exclude shelf, or we'll get an error on mito:insert-dao if the field is NIL.
+    ;; shelf
+    shelf-id
+    ))
+
+(defmethod mito-admin::search-fields ((form book-form))
+  "The fields we search on from the text search input."
+  '(title))
+
+(defmethod mito-admin::search-fields ((table (eql 'book)))
+  '(title))
+
+(defmethod mito-admin::input-fields ((form book-form))
+  ;; Here we don't use another class to not bother with special :widget slots and a metaclass…
+  (dict 'review (list :widget :textarea :validator #'mito-admin::validate-ok)
+        'date-publication (list :widget :datetime-local)))
+
+;; We can override an input fields for a form & field name
+;; by returning HTML.
+(defmethod mito-admin::field-input ((form book-form) (field (eql 'shelf)) &key record errors value)
+  "We override how the book.shelf field is rendered for the form.
+  We want a select."
+  (declare (ignorable record errors value))
+  (let ((shelves (mito:select-dao field)))
+    (log:info record)
+    (djula:render-template* mito-admin::*template-select-input* nil
+                            :name field
+                            :options shelves
+                            :selected-option-id (ignore-errors
+                                                 (mito:object-id (shelf record)))
+                            :record record
+                            :empty-choice t
+                            :empty-choice-label "-- choose a shelf… --"
+                            :label "select a shelf"
+                            :select-id "shelf-select")))

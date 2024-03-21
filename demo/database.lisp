@@ -1,0 +1,51 @@
+
+(in-package :cosmo-admin-demo)
+
+;;
+;; Setup the DB connection, migrations.
+;;
+
+;; This overrides the method. We might want to specialize for a given admin app.
+(defmethod mito-admin::tables ()
+  '(
+    book
+    shelf
+    ))
+
+(defun connect (&optional (db-name *db-name*))
+  "Connect to the DB.
+
+  ;; - DB-NAME: database name, relative to the curretn directory or a full path (string).
+
+  XXX: we look for mito-admin/demo/db.db"
+  ;; also use mito:*connection*
+  (let ((file (asdf:system-relative-pathname :cosmo-admin-demo
+                                             db-name)))
+    (unless (uiop:file-exists-p file)
+      (log:info "Creating DB in ~a…" file)
+      (create-db))
+    (log:info "Connecting to ~a ~&" file)
+  (setf *db* (mito:connect-toplevel :sqlite3 :database-name file))))
+
+;;
+;; This is usual Mito ceremony: create tables, migrate tables.
+;;
+
+(defun ensure-tables-exist ()
+  (unless mito::*connection*
+    (connect))
+  (mapcar #'mito:ensure-table-exists (tables)))
+
+(defun migrate-all ()
+  "Migrate the Book table after we changed the class definition."
+  ;; We'd rather use a "with-connexion" style to drop the connection afterwards.
+  ;; Use mito:*auto-migration-mode* to nil to delete migration intermediate tables used with sqlite3.
+  (unless mito::*connection*
+    (connect))
+  (mapcar #'mito:migrate-table (tables)))
+
+(defun create-db ()
+  "Create DB file, create tables, migrate."
+  (connect)
+  (ensure-tables-exist)
+  (migrate-all))
