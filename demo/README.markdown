@@ -1,4 +1,8 @@
 
+$ cd mito-admin/
+$ sbcl --load demo.lisp
+
+or
 
 (ql:quickload "cosmo-admin-demo")
 
