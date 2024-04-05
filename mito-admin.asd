@@ -24,7 +24,7 @@
                :hunchentoot
                :hunchentoot-errors  ;; augment stacktrace with request data: params, headers…
                :djula
-               :djula-gettext
+               ;; :djula-gettext
                :local-time
                :log4cl
                :easy-routes

@@ -1,0 +1,93 @@
+There is one dependency not in QL:
+
+git clone https://github.com/cosmoframework/cosmo-pagination ~/quicklisp/local-projects/
+
+
+make html
+
+=>
+
+$ make html              *[master]
+Running Sphinx v7.1.2
+Collecting Lisp docstrings from mito-admin...
+WARNING:
+   You are using ASDF version 3.3.5.5 (probably from (require "asdf") or loaded
+   by quicklisp) and have an older version of ASDF 3.3.4.15 registered at
+   #P"/home/vince/common-lisp/asdf/asdf.asd". Having an ASDF installed and
+   registered is the normal way of configuring ASDF to upgrade itself, and
+   having an old version registered is a configuration error. ASDF will ignore
+   this configured system rather than downgrade itself. In the future, you may
+   want to either: (a) upgrade this configured ASDF to a newer version, (b)
+   install a newer ASDF and register it in front of the former in your
+   configuration, or (c) uninstall or unregister this and any other old version
+   of ASDF from your configuration. Note that the older ASDF might be
+   registered implicitly through configuration inherited from your system
+   installation, in which case you might have to specify
+   :ignore-inherited-configuration in your in your
+   ~/.config/common-lisp/source-registry.conf or other source-registry
+   configuration file, environment variable or lisp parameter. Indeed, a likely
+   offender is an obsolete version of the cl-asdf debian or ubuntu package,
+   that you might want to upgrade (if a recent enough version is available) or
+   else remove altogether (since most implementations ship with a recent asdf);
+   if you lack the system administration rights to upgrade or remove this
+   package, then you might indeed want to either install and register a more
+   recent version, or use :ignore-inherited-configuration to avoid registering
+   the old one. Please consult ASDF documentation and/or experts.
+
+To load "mito-admin":
+  Load 1 ASDF system:
+    mito-admin
+; Loading "mito-admin"
+...................
+#P"/home/vince/projets/openbookstore/openbookstore/src/web/mito-admin/templates/" ..
+[autosummary] generating autosummary for: env/lib/python3.8/site-packages/Jinja2-3.1.3.dist-info/LICENSE.rst, env/lib/python3.8/site-packages/MarkupSafe-2.1.5.dist-info/LICENSE.rst, env/lib/python3.8/site-packages/imagesize-1.4.1.dist-info/LICENSE.rst, env/lib/python3.8/site-packages/pickleshare-0.7.5.dist-info/DESCRIPTION.rst, env/lib/python3.8/site-packages/prompt_toolkit-3.0.43.dist-info/AUTHORS.rst, env/lib/python3.8/site-packages/sphinx/ext/autosummary/templates/autosummary/base.rst, env/lib/python3.8/site-packages/sphinx/ext/autosummary/templates/autosummary/class.rst, env/lib/python3.8/site-packages/sphinx/ext/autosummary/templates/autosummary/module.rst, env/lib64/python3.8/site-packages/Jinja2-3.1.3.dist-info/LICENSE.rst, env/lib64/python3.8/site-packages/MarkupSafe-2.1.5.dist-info/LICENSE.rst, env/lib64/python3.8/site-packages/imagesize-1.4.1.dist-info/LICENSE.rst, env/lib64/python3.8/site-packages/pickleshare-0.7.5.dist-info/DESCRIPTION.rst, env/lib64/python3.8/site-packages/prompt_toolkit-3.0.43.dist-info/AUTHORS.rst, env/lib64/python3.8/site-packages/sphinx/ext/autosummary/templates/autosummary/base.rst, env/lib64/python3.8/site-packages/sphinx/ext/autosummary/templates/autosummary/class.rst, env/lib64/python3.8/site-packages/sphinx/ext/autosummary/templates/autosummary/module.rst, index.rst
+building [mo]: targets for 0 po files that are out of date
+writing output...
+building [html]: targets for 17 source files that are out of date
+updating environment: [new config] 17 added, 0 changed, 0 removed
+reading sources... [ 35%] env/lib/python3.8/site-packages/sphinx/ext/autosummary/templates/autosummreading sources... [ 41%] env/lib/python3.8/site-packages/sphinx/ext/autosummary/templates/autosummreading sources... [ 47%] env/lib/python3.8/site-packages/sphinx/ext/autosummary/templates/autosummreading sources... [ 82%] env/lib64/python3.8/site-packages/sphinx/ext/autosummary/templates/autosureading sources... [ 88%] env/lib64/python3.8/site-packages/sphinx/ext/autosummary/templates/autosureading sources... [ 94%] env/lib64/python3.8/site-packages/sphinx/ext/autosummary/templates/autosu> /home/vince/projets/openbookstore/openbookstore/src/web/mito-admin/env/lib/python3.8/site-packages/sphinxcontrib/cldomain/cldomain.py(908)cl_handle_signature()
+    907             import ipdb; ipdb.set_trace()
+--> 908             raise RuntimeError(
+    909                 "Error while trying to find details of exported symbol %s"
+
+ipdb> c
+/home/vince/projets/openbookstore/openbookstore/src/web/mito-admin/env/lib/python3.8/site-packages/sphinx/ext/autosummary/templates/autosummary/base.rst:3: ERROR: Error in "currentmodule" directive:
+maximum 1 argument(s) allowed, 3 supplied.
+
+.. currentmodule:: {{ module }}
+/home/vince/projets/openbookstore/openbookstore/src/web/mito-admin/env/lib/python3.8/site-packages/sphinx/ext/autosummary/templates/autosummary/class.rst:3: ERROR: Error in "currentmodule" directive:
+maximum 1 argument(s) allowed, 3 supplied.
+
+.. currentmodule:: {{ module }}
+WARNING: invalid signature for autoclass ('{{ objname }}')
+WARNING: don't know which module to import for autodocumenting '{{ objname }}' (try placing a "module" or "currentmodule" directive in the document, or giving an explicit module name)
+WARNING: invalid signature for automodule ('{{ fullname }}')
+WARNING: don't know which module to import for autodocumenting '{{ fullname }}' (try placing a "module" or "currentmodule" directive in the document, or giving an explicit module name)
+/home/vince/projets/openbookstore/openbookstore/src/web/mito-admin/env/lib/python3.8/site-packages/sphinx/ext/autosummary/templates/autosummary/module.rst:56: WARNING: Explicit markup ends without a blank line; unexpected unindent.
+/home/vince/projets/openbookstore/openbookstore/src/web/mito-admin/env/lib/python3.8/site-packages/sphinx/ext/autosummary/templates/autosummary/module.rst:58: WARNING: Definition list ends without a blank line; unexpected unindent.
+/home/vince/projets/openbookstore/openbookstore/src/web/mito-admin/env/lib64/python3.8/site-packages/sphinx/ext/autosummary/templates/autosummary/base.rst:3: ERROR: Error in "currentmodule" directive:
+maximum 1 argument(s) allowed, 3 supplied.
+
+.. currentmodule:: {{ module }}
+/home/vince/projets/openbookstore/openbookstore/src/web/mito-admin/env/lib64/python3.8/site-packages/sphinx/ext/autosummary/templates/autosummary/class.rst:3: ERROR: Error in "currentmodule" directive:
+maximum 1 argument(s) allowed, 3 supplied.
+
+.. currentmodule:: {{ module }}
+WARNING: invalid signature for autoclass ('{{ objname }}')
+WARNING: don't know which module to import for autodocumenting '{{ objname }}' (try placing a "module" or "currentmodule" directive in the document, or giving an explicit module name)
+WARNING: invalid signature for automodule ('{{ fullname }}')
+WARNING: don't know which module to import for autodocumenting '{{ fullname }}' (try placing a "module" or "currentmodule" directive in the document, or giving an explicit module name)
+/home/vince/projets/openbookstore/openbookstore/src/web/mito-admin/env/lib64/python3.8/site-packages/sphinx/ext/autosummary/templates/autosummary/module.rst:56: WARNING: Explicit markup ends without a blank line; unexpected unindent.
+/home/vince/projets/openbookstore/openbookstore/src/web/mito-admin/env/lib64/python3.8/site-packages/sphinx/ext/autosummary/templates/autosummary/module.rst:58: WARNING: Definition list ends without a blank line; unexpected unindent.
+/home/vince/projets/openbookstore/openbookstore/src/web/mito-admin/index.rst:6: WARNING: toctree contains reference to nonexisting document ''
+/home/vince/projets/openbookstore/openbookstore/src/web/mito-admin/index.rst:6: WARNING: toctree contains reference to nonexisting document '   doc/usage'
+/home/vince/projets/openbookstore/openbookstore/src/web/mito-admin/index.rst:4: WARNING: Missing lisp data for package cl, name print, objtype function
+
+Exception occurred:
+  File "/home/vince/projets/openbookstore/openbookstore/src/web/mito-admin/env/lib/python3.8/site-packages/sphinxcontrib/cldomain/cldomain.py", line 908, in cl_handle_signature
+    raise RuntimeError(
+RuntimeError: Error while trying to find details of exported symbol print
+The full traceback has been saved in /tmp/sphinx-err-z7bm_9e6.log, if you want to report the issue to the developers.
+Please also report this if it was a user error, so that a better error message can be provided next time.
+A bug report can be filed in the tracker at <https://github.com/sphinx-doc/sphinx/issues>. Thanks!
+make: *** [Makefile:24: html] Error 2
