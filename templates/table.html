@@ -86,7 +86,7 @@ mito-admin · {{ table }}
           </a>
 
           <div class="control">
-            <form action="/admin/{{table}}/{{ record.id }}/delete" method="POST"
+            <form action="/admin/{{table | lower }}/{{ record.id }}/delete" method="POST"
                 onsubmit="return confirm('Are you sure to delete this record?');">
               <button class="button is-danger" >
                 <span class="icon">

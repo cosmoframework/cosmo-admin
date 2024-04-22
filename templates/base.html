@@ -174,7 +174,7 @@
               {% for table in tables %}
 
               <li>
-                <a href="/admin/{{ table }}"> {{ table }} </a>
+                <a href="/admin/{{ table | lower }}"> {{ table }} </a>
               </li>
 
               {% endfor %}
