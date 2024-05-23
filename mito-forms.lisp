@@ -62,6 +62,9 @@ but not (or null shelf) ?
 
 |#
 
+(defparameter *csrf-protection* t
+  "If non true, disable the CSRF checks.")
+
 (defclass form ()
   ((model
     :initarg :model
@@ -583,9 +586,18 @@ ok!
   (:documentation "Process POST paramaters, create or edit a new record or return a form with errors.
 
     Return a hash-table to tell the route what to do: render a template or redirect.")
-  (:method (table &key params record &allow-other-keys)
-    (log:info params)
+  (:method (table &key params record csrf-token &allow-other-keys)
 
+    (log:info params)
+    ;; We always add the hidden csrf-token input field in the create/edit forms.
+    (setf csrf-token (access params "csrf-token"))
+    ;; Remove our token from the parameters, so they contain only object fields.
+    (setf params (remove "csrf-token" params :key #'car :test #'equalp))
+
+    ;; Find parameters that refer to a related column (like shelf for a book),
+    ;; and replace the value by the real object.
+    ;; Must happen before trying to update a record, to not set a related column to
+    ;; bad values such as "".
     (setf params (replace-related-objects table params))
     (log:info "params with relations: ~a" params)
 
@@ -612,24 +624,25 @@ ok!
       ;; it shows a default, barebones Hunchentoot page
       ;; saying "you have no rights for this":
       ;; (require-session-csrf-token :post "cosmo-admin-session")
-      (log:info (session-csrf-token) (access params "csrf-token"))
-      (unless (equal (session-csrf-token)
-                     (access params "csrf-token"))
-        (log:debug "~&--- Invalid CSRF token~&")
-        (return-from save-record
-          (dict
-           :status :error
-           :render (list *template-admin-create-record* nil
-                         :csrf-token (hunchentools:session-csrf-token)
-                         ;; errors:
-                         :errors (list "Invalid session token. Try refreshing the page.")
-                         :form form
-                         :target (form-target form)
-                         :fields fields
-                         :inputs inputs
-                         :table table
-                         ;; global display
-                         :tables (tables)))))
+      (when *csrf-protection*
+        (unless (equal (session-csrf-token)
+                       csrf-token)
+          (log:debug "~&--- Invalid CSRF token~&")
+          (return-from save-record
+            (dict
+             :status :error
+             :render (list *template-admin-create-record* nil
+                           :csrf-token (hunchentools:session-csrf-token)
+                           ;; errors:
+                           :errors (list "Invalid session token. Try refreshing the page.")
+                           :form form
+                           :target (form-target form)
+                           :fields fields
+                           :inputs inputs
+                           :table table
+                           ;; global display
+                           :tables (tables)))))
+        )
 
       ;;ONGOING: form validation…
       ;; (multiple-value-bind (status errors)
