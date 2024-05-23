@@ -334,10 +334,20 @@ but not (or null shelf) ?
                             :label "select a shelf"
                             :select-id "shelf-select")))
 
-(defun collect-slot-inputs (form fields &key record)
+(defun collect-slot-inputs (form fields &key record values)
+  "Return an alist of field names and their values.
+
+  Probably called from save-record.
+
+  Example: ((:name :TITLE :html <html>) (:name :SHELF :html <html>))
+
+  - RECORD: an existing object in database (Mito record).
+  - VALUES: an alist containing the current form value for those fields. Useful to re-create the HTML inputs with the value the user entered, to not loose them. Those values can be gathered with `params-symbols-alist'."
   (loop for field in fields
         collect (list :name field
-                      :html (field-input form field :record record))))
+                      :html (field-input form field
+                                         :record record
+                                         :value (access values field)))))
 
 (defun make-form (table)
   "From this table name, return a new form."
@@ -575,19 +585,27 @@ ok!
     Return a hash-table to tell the route what to do: render a template or redirect.")
   (:method (table &key params record &allow-other-keys)
     (log:info params)
+
     (setf params (replace-related-objects table params))
     (log:info "params with relations: ~a" params)
 
     (let* ((form (make-form table))
            (fields (form-fields form))
-           (inputs (collect-slot-inputs form fields))
            (keywords (params-keywords params))
            (params-symbols-alist (params-symbols-alist params))
+           (inputs (collect-slot-inputs form fields :values params-symbols-alist))
            ;; help preserve order? nope.
            (fields/values (merge-fields-and-params fields params-symbols-alist))
            (record-provided (and record))
            (model (slot-value form 'model))
            (errors nil))
+
+      ;; On error, preserve the current user inputs.
+      ;; XXX: ensure user inputs are not lost.
+      ;; So far:
+      ;; - a text field value is saved
+      ;; - a select is saved depending on the field-input method (see demo/form.lisp)
+      ;; - a textarea initial value is lost.
 
       ;; Check the CSRF token:
       ;; This does the checks and aborts the request but
@@ -597,6 +615,7 @@ ok!
       (log:info (session-csrf-token) (access params "csrf-token"))
       (unless (equal (session-csrf-token)
                      (access params "csrf-token"))
+        (log:debug "~&--- Invalid CSRF token~&")
         (return-from save-record
           (dict
            :status :error
@@ -612,15 +631,13 @@ ok!
                          ;; global display
                          :tables (tables)))))
 
-
-
       ;;ONGOING: form validation…
       ;; (multiple-value-bind (status errors)
       (multiple-value-bind (status inputs)
           ;; (validate-form form params-symbols-alist)
           (validate-collect-slot-inputs form fields/values)
         (unless status
-          (log:info status errors)
+          (log:debug status errors inputs)
           (return-from save-record
             (dict
              :status :error
@@ -636,7 +653,7 @@ ok!
                            :table table
                            ;; global display
                            :tables (tables))))
-         ))
+          ))
 
       ;; Create or update?
       (cond

@@ -42,14 +42,17 @@
   "We override how the book.shelf field is rendered for the form.
   We want a select."
   (declare (ignorable record errors value))
+  ;; XXX: record usually is the primary object (book), here value is a shelf object.
   (let ((shelves (mito:select-dao field)))
-    (log:info record)
+    (log:info record value)
     (djula:render-template* mito-admin::*template-select-input* nil
                             :name field
                             :options shelves
-                            :selected-option-id (ignore-errors
-                                                 (mito:object-id (shelf record)))
-                            :record record
+                            :selected-option-id (or (ignore-errors
+                                                     (mito:object-id value))
+                                                    (ignore-errors
+                                                     (mito:object-id (shelf record))))
+                            :record (or record value)
                             :empty-choice t
                             :empty-choice-label "-- choose a shelf… --"
                             :label "select a shelf"
