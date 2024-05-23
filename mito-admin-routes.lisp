@@ -18,7 +18,7 @@
 (djula:def-filter :print-record (obj)
   (print-record obj))
 
-(defmacro with-app (() &body body)
+(defmacro with-app ((&optional name) &body body)
   "Run BODY under our app registered with REGISTER-APP.
 
   In other words, set the current *package* to our app's, so than we can reference its table symbols.
@@ -28,7 +28,7 @@
   ;; Instead of alexandria:symbolicate we'd need (find-symbol "BOOK" *my-app-package*).
   ;; The crux of the issue is slot-value obj slot:
   ;; wether slot is 'book or cosmo-admin-demo::book is not the same.
-  `(let ((*package* (find-package *app-package*)))
+  `(let ((*package* (find-package (or ,name *app-package*))))
     (progn ,@body)))
 
 (defmacro with-csrf (() &body body)

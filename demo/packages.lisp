@@ -4,7 +4,9 @@
      :cl
      :mito-admin)
   (:import-from :serapeum
-                :dict))
+   :dict)
+  (:export
+   #:book))
 
 ;; We could decompose with more packages but it adds friction.
 ;; (uiop:define-package :cosmo-admin-demo/models

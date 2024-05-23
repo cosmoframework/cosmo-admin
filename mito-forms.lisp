@@ -528,6 +528,8 @@ ok!
   "If a parameter is a related column, find the object by its ID and put it in the PARAMS alist.
   Change the alist in place.
 
+  If it is a related column and NIL, remove it from the parameters.
+
   This is done before the form validation.
 
   PARAMS: alist of keywords (string) and values.
@@ -561,16 +563,27 @@ ok!
              (log:info "ignoring column ~a, not found in (tables)" col))
   params)
 
-;TODO: test again with cosmo-admin-demo
+;;xxx: very shitty test. The macro argument doesn't help?
 #+test-openbookstore
-(let ((params (replace-related-objects 'book '(("TITLE" . "test") ("SHELF" . "1")))))
+(with-app (:cosmo-admin-demo)
+  (let ((params (replace-related-objects 'cosmo-admin-demo::book '(("TITLE" . "test") ("SHELF" . "1")))))
   ;; => (("TITLE" . "test") ("SHELF" . #<SHELF 1 - Histoire>))
-  (assert (not (equal (cdr (assoc "SHELF" params :test #'equal))
-                      "1"))))
+    (assert (not (equal (cdr (assoc "SHELF" params :test #'equal))
+                        "1"))))
+  )
 
 #+test-openbookstore
-(let ((params (replace-related-objects 'book '(("TITLE" . "test") ("SHELF" . NIL)))))
-  (assert params))
+(with-app (:cosmo-admin-demo)
+  (let ((params (replace-related-objects 'cosmo-admin-demo::book '(("TITLE" . "test") ("SHELF" . NIL)))))
+    (assert params))
+  )
+
+#+test-openbookstore
+(with-app (:cosmo-admin-demo)
+  (let ((params (replace-related-objects 'cosmo-admin-demo::book '(("TITLE" . "test")
+                                                                   ("SHELF" . "")))))
+    (assert (not (access (print params) "SHELF"))))
+  )
 
 (defun merge-fields-and-params (fields params-alist)
   (loop for field in fields
