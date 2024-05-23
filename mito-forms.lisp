@@ -711,19 +711,18 @@ ok!
                          :tables (tables)))))
 
       ;; Save record.
-      (handler-case
-          (progn
+      (handler-bind ((error (lambda (c)
+                              ;; dev
+                              (unless *catch-errors*
+                                (error c))
+                              (push (format nil "~a" c) errors))))
+        (progn
             (log:info "saving record in DB…" record)
             (if record-provided
                 ;; save (update)
                 (mito:save-dao record)
                 ;; create new.
-                (mito:insert-dao record)))
-        (error (c)
-          ;; dev
-          (unless *catch-errors*
-            (error c))
-          (push (format nil "~a" c) errors)))
+                (mito:insert-dao record))))
       (when errors
         (return-from save-record
           (dict
