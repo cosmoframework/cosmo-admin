@@ -5,6 +5,8 @@
                 :dict)
   (:import-from :access
                 :access)
+  (:import-from :hunchentools
+                #:require-session-csrf-token)
   (:export #:print-record
            #:render-record
            #:class-direct-slot-names

@@ -31,6 +31,18 @@
   `(let ((*package* (find-package *app-package*)))
     (progn ,@body)))
 
+(defmacro with-csrf (() &body body)
+  "Ensure a session was started and store a CSRF token in a cookie.
+
+  Get the current CSRF value with (session-csrf-token).
+
+  Check for the token with (require-session-csrf-token :post)"
+  `(progn
+     (hunchentoot:start-session)
+     (hunchentools:harden-session-cookie :name "cosmo-admin-session")
+     ,@body))
+
+
 (easy-routes:defroute route-admin-index ("/admin/" :method :get) ()
   "Admin index: show our database tables and a simple dashboard."
   (let ((*package* (find-package *app-package*)))
@@ -59,7 +71,8 @@
   "Create a record: show a form."
   (with-app ()
     (log:info *package*)
-    (create-record (alexandria:symbolicate (str:upcase table)))))
+    (with-csrf ()
+      (create-record (alexandria:symbolicate (str:upcase table))))))
 
 (easy-routes:defroute route-admin-record-create/post ("/admin/:table/create" :method :post) ()
   "Create record (POST).
@@ -101,8 +114,9 @@
 (easy-routes:defroute route-admin-record-edit ("/admin/:table/:id/edit" :method :get) ()
   "Edit record: show a pre-filled form."
   (with-app ()
-    (edit-record (alexandria:symbolicate (str:upcase table))
-                 id)))
+    (with-csrf ()
+      (edit-record (alexandria:symbolicate (str:upcase table))
+                   id))))
 
 (easy-routes:defroute route-admin-record-edit/post ("/admin/:table/:id/edit" :method :post) ()
   "Save edited record (POST)."

@@ -405,6 +405,7 @@ but not (or null shelf) ?
            (inputs (collect-slot-inputs form fields)))
       (log:info form (form-target form))
       (djula:render-template* *template-admin-create-record* nil
+                              :csrf-token (hunchentools:session-csrf-token)
                               :form form
                               :target (form-target form)
                               :fields fields
@@ -477,7 +478,8 @@ ok!
 (defun cleanup-params-keywords (params-keywords)
   "Remove null values."
   (loop for (field . val) in params-keywords
-        if (not (null val))
+        if (and (not (null val))
+                (not (equal :CSRF-TOKEN field)))
           collect (cons field val)))
 #+(or)
 (cleanup-params-keywords '((TEST . :yes) (FOO . NIL)))
@@ -587,6 +589,31 @@ ok!
            (model (slot-value form 'model))
            (errors nil))
 
+      ;; Check the CSRF token:
+      ;; This does the checks and aborts the request but
+      ;; it shows a default, barebones Hunchentoot page
+      ;; saying "you have no rights for this":
+      ;; (require-session-csrf-token :post "cosmo-admin-session")
+      (log:info (session-csrf-token) (access params "csrf-token"))
+      (unless (equal (session-csrf-token)
+                     (access params "csrf-token"))
+        (return-from save-record
+          (dict
+           :status :error
+           :render (list *template-admin-create-record* nil
+                         :csrf-token (hunchentools:session-csrf-token)
+                         ;; errors:
+                         :errors (list "Invalid session token. Try refreshing the page.")
+                         :form form
+                         :target (form-target form)
+                         :fields fields
+                         :inputs inputs
+                         :table table
+                         ;; global display
+                         :tables (tables)))))
+
+
+
       ;;ONGOING: form validation…
       ;; (multiple-value-bind (status errors)
       (multiple-value-bind (status inputs)
@@ -598,6 +625,7 @@ ok!
             (dict
              :status :error
              :render (list *template-admin-create-record* nil
+                           :csrf-token (hunchentools:session-csrf-token)
                            ;; errors:
                            ;; :errors errors
                            :errors (list "Invalid form. Please fix the errors below.")
@@ -641,6 +669,7 @@ ok!
            :status :error
            ;; list of keys to call djula:render-template*
            :render (list *template-admin-create-record* nil
+                         :csrf-token (hunchentools:session-csrf-token)
                          ;; errors:
                          :form-errors errors
                          :form form
@@ -670,6 +699,7 @@ ok!
           (dict
            :status :error
            :render (list *template-admin-create-record* nil
+                         :csrf-token (hunchentools:session-csrf-token)
                          ;; errors:
                          :errors errors
                          :form form
@@ -741,6 +771,7 @@ Works:
            (inputs (collect-slot-inputs form fields :record record)))
       (log:info form (form-target form))
       (djula:render-template* *template-admin-create-record* nil
+                              :csrf-token (hunchentools:session-csrf-token)
                               :form form
                               :target (edit-form-target form id)
                               :fields fields

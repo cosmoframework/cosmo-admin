@@ -2,7 +2,7 @@
 {% extends "base.html" %}
 
 {% block title %}
-mito-admin · {{ record }}
+mito-admin · {{ table }}
 {% endblock %}
 
 {% block content %}
@@ -22,6 +22,8 @@ mito-admin · {{ record }}
   {% for input in inputs %}
   {{ input.html | safe }}
   {% endfor %}
+
+  <input name="csrf-token" type="hidden" value="{{ csrf-token }}"/>
 
   <div class="field is-grouped">
     <div class="control">
