@@ -360,7 +360,9 @@ but not (or null shelf) ?
                  :model (alexandria:symbolicate (str:upcase table))))
 
 (defmethod form-target ((obj form))
-  "Format the POST URL.
+  "Format the POST action URL.
+
+  Example: /admin/book/create
 
   Replace the :table placeholder by the model name."
   (cond
@@ -373,7 +375,7 @@ but not (or null shelf) ?
      "")))
 
 (defmethod edit-form-target ((obj form) id)
-  "Return the POST URL of the edit form.
+  "Return the POST URL for the edit form \"action\" parameter.
 
   Replace the :table placeholder by the model name and the :id placeholder."
   (cond
@@ -649,7 +651,9 @@ ok!
                            ;; errors:
                            :errors (list "Invalid session token. Try refreshing the page.")
                            :form form
-                           :target (form-target form)
+                           :target (if record
+                                       (edit-form-target form (mito:object-id record))
+                                       (form-target form))
                            :fields fields
                            :inputs inputs
                            :table table
@@ -673,7 +677,9 @@ ok!
                            ;; :errors errors
                            :errors (list "Invalid form. Please fix the errors below.")
                            :form form
-                           :target (form-target form)
+                           :target (if record
+                                       (edit-form-target form (mito:object-id record))
+                                       (form-target form))
                            :fields fields
                            :inputs inputs
                            :table table
@@ -716,7 +722,9 @@ ok!
                          ;; errors:
                          :form-errors errors
                          :form form
-                         :target (form-target form)
+                         :target (if record
+                                     (edit-form-target form (mito:object-id record))
+                                     (form-target form))
                          :fields fields
                          :inputs inputs
                          :table table
@@ -745,7 +753,9 @@ ok!
                          ;; errors:
                          :errors errors
                          :form form
-                         :target (form-target form)
+                         :target (if record
+                                     (edit-form-target form (mito:object-id record))
+                                     (form-target form))
                          :fields fields
                          :inputs inputs
                          :table table
