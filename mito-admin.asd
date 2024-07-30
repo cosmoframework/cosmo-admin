@@ -23,6 +23,7 @@
                :mito
                :hunchentoot
                :hunchentoot-errors  ;; augment stacktrace with request data: params, headers…
+               :hunchentools
                :djula
                :djula-gettext
                :local-time
