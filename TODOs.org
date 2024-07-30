@@ -1,0 +1,67 @@
+
+View:
+
+- [X] list of tables
+- [-] list of records for each table
+  - [X] see records
+  - [X] pagination
+  - [X] add "create" button
+  - [ ] choose fields to display in search result
+  - [ ] order records by field
+- [X] a specific record
+  - [X] view related column
+  - [X] view some fields, ignore some fields
+
+Search:
+
+- [X] lax search on given fields
+- [ ] more criteria
+
+Create:
+
+- [-] create a record
+  - [X] ignore some fields
+  - [X] choose related column
+    - [X] select input for a to-1 relationship
+  - [-] form handling
+    - [X] form validation
+      - [X] basics
+    - [X] CSRF protection
+      - in the create and edit forms.
+    - [ ] subforms (create a new shelf in the card form)
+    - client-side validation
+
+Update:
+
+- [X] update an existing record
+  - [X] with same mechansim as create
+
+Demo:
+
+- [X] demo project with a couple tables and fields
+  - [X] decouple the POC from openbookstore. Shit that wasn't that
+    easy. <2024-03-21>
+- [ ] display the app name instead of mito-admin (in title, header, footer).
+
+Login:
+
+- [ ] admin user and rights
+
+Actions:
+
+- [ ] in the list of records, have actions: export to CSV, etc.
+
+
+More:
+
+- reference documentation website and tutorial
+- unit tests
+- include static assets (Bulma…) to work offline
+
+i18n
+
+- translations
+
+style:
+
+- [X] dark mode (thanks Bulma 1.0)
