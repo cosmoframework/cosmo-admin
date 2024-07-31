@@ -640,7 +640,7 @@ ok!
       ;; saying "you have no rights for this":
       ;; (require-session-csrf-token :post "cosmo-admin-session")
       (when *csrf-protection*
-        (unless (equal (session-csrf-token)
+        (unless (equal (hunchentools:session-csrf-token)
                        csrf-token)
           (log:debug "~&--- Invalid CSRF token~&")
           (return-from save-record
