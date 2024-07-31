@@ -34,7 +34,7 @@
 (defun ensure-tables-exist ()
   (unless mito::*connection*
     (connect))
-  (mapcar #'mito:ensure-table-exists (tables)))
+  (mapcar #'mito:ensure-table-exists (mito-admin::tables)))
 
 (defun migrate-all ()
   "Migrate the Book table after we changed the class definition."
@@ -42,6 +42,7 @@
   ;; Use mito:*auto-migration-mode* to nil to delete migration intermediate tables used with sqlite3.
   (unless mito::*connection*
     (connect))
+  (ensure-tables-exist)
   (mapcar #'mito:migrate-table (mito-admin::tables)))
 
 (defun create-db ()
