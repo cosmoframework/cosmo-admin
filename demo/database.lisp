@@ -42,7 +42,7 @@
   ;; Use mito:*auto-migration-mode* to nil to delete migration intermediate tables used with sqlite3.
   (unless mito::*connection*
     (connect))
-  (mapcar #'mito:migrate-table (tables)))
+  (mapcar #'mito:migrate-table (mito-admin::tables)))
 
 (defun create-db ()
   "Create DB file, create tables, migrate."
