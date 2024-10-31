@@ -15,7 +15,7 @@
 ;;; - action buttons (to do)
 ;;; - more settings.
 
-(defparameter *tables* '(user)
+(defparameter *tables* '()
   "List of tables names to include in the admin dashboard. Override with the TABLES method.")
 
 ;; Specialize for an admin app?
