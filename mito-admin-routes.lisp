@@ -43,13 +43,29 @@
      ,@body))
 
 
-(easy-routes:defroute route-admin-index ("/admin/" :method :get) ()
+;;
+;; Set up roles and rights.
+;;
+
+(mito-admin-auth/v1::define-role-access protected-route :view :editor)
+
+;; Now protect each route with
+;; :decorators ((@check-roles protected-route))
+;;
+;; DEV: marche pas mal, sauf une exception quand on accède à la route… "current-user" is not defined => après recompilation, marche bien ! Success !! Merci à OpenBookStore et @gnuxie
+;; TODO: ajouter droit d'accès à toutes les routes.
+
+(easy-routes:defroute route-admin-index ("/admin/" :method :get
+                                                   :decorators ((mito-admin-auth-web/v1::@check-roles protected-route))
+                                                   ) ()
   "Admin index: show our database tables and a simple dashboard."
   (let ((*package* (find-package *app-package*)))
     (with-app ()
       (render-index))))
 
-(easy-routes:defroute route-admin-table ("/admin/:table" :method :get)
+(easy-routes:defroute route-admin-table ("/admin/:table"
+                                         :method :get
+                                         :decorators ((mito-admin-auth-web/v1::@check-roles protected-route)))
     (q (page :parameter-type 'integer) (page-size :parameter-type 'integer))
   "List this table's records with pagination."
   (with-app ()
