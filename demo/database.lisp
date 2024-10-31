@@ -32,6 +32,7 @@
 ;;
 
 (defun ensure-tables-exist ()
+  "Create our application DB tables, as well as the required users and roles tables."
   (unless mito::*connection*
     (connect))
   (mapcar #'mito:ensure-table-exists (mito-admin::tables)))
@@ -46,7 +47,19 @@
   (mapcar #'mito:migrate-table (mito-admin::tables)))
 
 (defun create-db ()
-  "Create DB file, create tables, migrate."
+  "Create the DB file, create tables, migrate."
   (connect)
   (ensure-tables-exist)
-  (migrate-all))
+
+  (migrate-all)
+
+  ;; XXX: the user should not have to type this ceremony.
+  ;; users and roles:
+  (log:info "creating users and roles tables…")
+  (mito-admin-auth/v1::ensure-users-and-roles)
+  (mito-admin-auth/v1::migrate-users-and-roles)
+
+  ;; create base roles.
+  (log:info "creating base roles…")
+  (mito-admin-auth/v1::bootstrap-base-roles)
+  )
