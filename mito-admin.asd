@@ -21,6 +21,8 @@
 
   :depends-on (
                :mito
+               :mito-auth           ;; auth
+               :can                 ;; auth
                :hunchentoot
                :hunchentoot-errors  ;; augment stacktrace with request data: params, headers…
                :hunchentools
@@ -45,6 +47,9 @@
                ;; :openbookstore
                )
   :components ((:file "packages")
+               (:file "mito-admin-parameters")
+               (:file "mito-admin-auth")
+               (:file "mito-admin-auth-web")
                (:file "mito-admin-tables")
                (:file "mito-admin-search")
                (:file "mito-admin-records")
