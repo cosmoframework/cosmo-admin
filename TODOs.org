@@ -45,7 +45,12 @@ Demo:
 
 Login:
 
-- [ ] admin user and rights
+- [-] admin user and rights
+  - [X] base mechanism: users, roles, DB migrations (imported from
+    OpenBookStore, again. Contributions by gnuxie). <2024-07-31>
+  - [X] templates
+  - [ ] add access rights to all the admin dashboard routes
+  - [ ] add user logout dropdown in app
 
 Actions:
 
