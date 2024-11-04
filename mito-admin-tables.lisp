@@ -16,10 +16,16 @@
 ;;; - more settings.
 
 (defparameter *tables* '()
-  "List of tables names to include in the admin dashboard. Override with the TABLES method.")
+  "List of tables names to include in the admin dashboard. Override with the MITO-ADMIN:TABLES method.")
 
 ;; Specialize for an admin app?
 (defgeneric tables ()
+  (:documentation "List the tables of our app we want to see on our admin dashboard.
+
+   Currently, this list is important in order to know when a field is a related column.
+   This requirement of manual information might (and should) change.
+
+   List of symbols.")
   (:method ()
     *tables*))
 

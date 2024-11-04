@@ -10,7 +10,9 @@
   (:export #:print-record
            #:render-record
            #:class-direct-slot-names
-           #:*test*))
+           #:*test*
+           #:slot-value?
+           #:tables))
 
 (in-package :mito-admin)
 

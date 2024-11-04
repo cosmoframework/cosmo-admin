@@ -149,7 +149,13 @@
 (print-slot (mito:find-dao 'book :id 109) 'shelf)
 
 (defun slot-value? (o slot)
-  "o : class symbol or Mito record.
+  "Print this object's slot value.
+
+  The slot can be either a symbol (as with cl:slot-value) but also a slot object (as from the MOP).
+
+  Contrary to cl:slot-value, don't fail if the slot isn't bound aka doesn't exist.
+
+  o : class symbol or Mito record.
   slot: slot-definition symbol or object (MOP)."
   ;; (log:info *package* o slot (slot-value o slot))
   ;; (log:info o)  ;; silly. Without it we won't get the shelf.
@@ -294,6 +300,13 @@
 
 
 (defgeneric render-input (obj slot)
+  (:documentation "Render HTML for this slot. The default renders a label and a text input, with the slot value as the placeholder.
+
+  Print to standard output (XXX: uh really? add a stream argument).
+
+  See also FIELD-INPUT in mito-forms.
+
+  XXX: looks like this method is the first attempt of field-input and isn't used anymore.")
   (:method (obj slot)
     (let ((name (str:downcase slot))
           (val (if (slot-boundp obj slot)
