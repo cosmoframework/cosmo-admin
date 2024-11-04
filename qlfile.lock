@@ -1,0 +1,8 @@
+("quicklisp" .
+ (:class qlot/source/dist:source-dist
+  :initargs (:distribution "https://beta.quicklisp.org/dist/quicklisp.txt" :%version :latest)
+  :version "2024-10-12"))
+("cosmo-pagination" .
+ (:class qlot/source/github:source-github
+  :initargs (:repos "cosmoframework/cosmo-pagination" :ref nil :branch nil :tag nil)
+  :version "github-2f82ee8a0943c164620f90ff955a86706c17f88f"))
