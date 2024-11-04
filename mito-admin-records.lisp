@@ -34,7 +34,7 @@
       ;; see https://github.com/mmontone/djula/issues/34
       ;; Here we need the app package to call the print-record method on the object.
       ;; For a book, this displays its title as the page header and page title.
-      (let ((djula:*djula-execute-package* *app-package*))
+      (let ((djula:*template-package* *app-package*))
         (djula:render-template* *admin-record* nil
                                 :raw raw
                                 ;; :fields fields
