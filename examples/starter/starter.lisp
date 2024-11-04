@@ -63,12 +63,12 @@
 (load #"./examples/starter/customizations.lisp")
 
 (mapcar #'mito:ensure-table-exists (mito-admin::tables))
-;; (mapcar #'mito:migrate-table (mito-admin::tables))
+(mapcar #'mito:migrate-table (mito-admin::tables))
 
-;; (mito-admin-auth/v1::ensure-users-and-roles)
-;; (mito-admin-auth/v1::migrate-users-and-roles)
-;; (mito-admin-auth/v1::bootstrap-base-roles)
-;; (mito-admin::register-app :cosmo-admin-demo)
+(mito-admin-auth/v1::ensure-users-and-roles)
+(mito-admin-auth/v1::migrate-users-and-roles)
+(mito-admin-auth/v1::bootstrap-base-roles)
+(mito-admin::register-app :cosmo-starter-demo)
 
 (defvar *server*)
 (defvar *port*)
