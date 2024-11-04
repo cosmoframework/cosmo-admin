@@ -70,3 +70,9 @@ i18n
 style:
 
 - [X] dark mode (thanks Bulma 1.0)
+
+
+dev, improvements:
+
+- `field-is-related-column`: the check is not fully automatic yet, we
+  rely on the `*tables*` data, but it looks like we could easily change this.

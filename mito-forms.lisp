@@ -500,31 +500,69 @@ ok!
 (cleanup-params-keywords '((TEST . :yes) (FOO . NIL)))
 ;;((TEST . :YES))
 
-(defun field-is-related-column (model field)
-  "The Mito table-column-type of this field (symbol) is a DB table (listed in our *tables*).
+(defun find-symbol-by-name (symbol list)
+  "Call CL:FIND to search for SYMBOL is this LIST of symbols.
 
-  Return: field symbol or nil."
-  ;; (let* ((slot (mito.class:find-slot-by-name 'book (alexandria:symbolicate (str:upcase field))))
-  (let* ((slot (mito.class:find-slot-by-name model (alexandria:symbolicate (str:upcase field))))
+  But symbols have a name and a package prefix, search by name.
+
+  Return: a (fully qualified) symbol."
+  (when (symbolp symbol)
+    ;; avoid (:varchar 128) and the like.
+    (find (symbol-name symbol) list :test #'equal :key #'symbol-name)))
+
+#++
+(find-symbol-by-name '(:varchar 128) '(book shelf))
+;; NIL
+
+(defun field-is-related-column (model field)
+  "Check if this field (symbol) is a related DB column of our model, and not a simple field.
+
+  NOTE: the check is not totally automatic yet. It looks like we could though.
+
+  The Mito table-column-type of this field (symbol) is a DB table that is listed in our *tables*.
+
+  Return: the related field symbol or nil."
+  ;; mito.class:find-slot-by-name or again mito.class:table-column-type work on fully-qualified symbols.
+  ;; Don't use str:upcase and alexandria:symbolicate to manipulate symbols like I did before.
+  (let* ((slot (mito.class:find-slot-by-name model field))
          (column-type (and slot (mito.class:table-column-type slot))))
-    (log:info slot column-type (tables))
-    (find column-type (tables))))
+    (log:info "looking for slot " slot " as a column-type " column-type " in tables " (tables))
+    ;; Here we check that this symbol is a known table symbol.
+    ;; We could surely: exclude column types that are not symbols (:text etc),
+    ;; and have a better guess:
+    ;; everytime we get a symbol and not a keyword, it's a related column?
+    (find-symbol-by-name column-type (tables))))
+
+;; Possible column types:
+;; :BIGSERIAL                <-- keyword
+;; (:VARCHAR 128)            <-- a cons cell with a keyword
+;; COSMO-ADMIN-DEMO::SHELF   <-- match! It's a symbol.
+;; COSMO-ADMIN-DEMO::SHELF   <--
+;; (:VARCHAR 1024)
+;; :TEXT :TIMESTAMPTZ :TIMESTAMPTZ <- other keywords for built-in col types.
+;;
+;; (mito.class:table-column-slots (find-class 'COSMO-ADMIN-DEMO::book ))
+;; (mapcar #'mito.class:table-column-type *)
+
 #++
-(field-is-related-column 'book 'shelf)
-;; SHELF
+(mito-admin::field-is-related-column 'cosmo-admin-demo::book 'cosmo-admin-demo::shelf)
+;; => COSMO-ADMIN-DEMO::SHELF
+
+;; same as:
 #++
+(let ((*package* (find-package 'cosmo-admin-demo)))
+  (mito-admin::field-is-related-column 'cosmo-admin-demo::book 'cosmo-admin-demo::shelf))
+;; => COSMO-ADMIN-DEMO::SHELF
+
+#+test-cosmo-admin-demo
 (assert
- ;; TODO: this was working with all symbols in the same package.
- ;; (alexandria:symbolicate 'cosmo-admin-demo::book)
- ;; => BOOK => we loose the package prefix.
- ;; but… the book creation form loads correctly O_o
- ;; Same for str:upcase.
  (equal
   (field-is-related-column 'cosmo-admin-demo::book 'cosmo-admin-demo::shelf)
-  'SHELF))
+  'COSMO-ADMIN-DEMO::SHELF))
+
 #++
 (field-is-related-column 'book 'title)
-;; NIL
+;; NIL or error "there is no class name mito-admin:book depending on the current package.
 
 (defun replace-related-objects (table params)
   "If a parameter is a related column, find the object by its ID and put it in the PARAMS alist.
