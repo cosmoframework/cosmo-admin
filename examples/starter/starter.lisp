@@ -60,7 +60,7 @@
 
   After modification of the DB schema, run (migrate-all)."))
 
-(load #"./examples/starter/starter.lisp")
+(load #"./examples/starter/customizations.lisp")
 
 (mapcar #'mito:ensure-table-exists (mito-admin::tables))
 ;; (mapcar #'mito:migrate-table (mito-admin::tables))
@@ -70,8 +70,8 @@
 ;; (mito-admin-auth/v1::bootstrap-base-roles)
 ;; (mito-admin::register-app :cosmo-admin-demo)
 
-(defparameter *server*)
-(defparameter *port*)
+(defvar *server*)
+(defvar *port*)
 
 ;; (cosmo-admin-demo::start-app :port (find-port:find-port :min 4284))
 
