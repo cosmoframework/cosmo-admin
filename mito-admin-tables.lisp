@@ -43,6 +43,7 @@
                                          "src/templates/pagination.html")))
   *pagination-template*)
 
+;; XXX: wrap in function.
 (djula:add-template-directory (asdf:system-relative-pathname :cosmo-pagination
                                                              "src/templates/"))
 

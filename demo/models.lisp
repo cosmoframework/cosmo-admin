@@ -27,6 +27,52 @@
 
 ;; (order matters: define shelf before book)
 
+;; IGNORE for now: future good CRUD helper… or not.
+(defmacro define-crud-dao (table)
+  `(defun ,(alexandria:symbolicate "SAVE-" table) (name)
+     (mito:save-dao (make-instance ',table :name ,'name)))
+
+  `(defun ,(alexandria:symbolicate "SELECT-" table) (&rest query)
+    (mito:select-dao ',table ,'query))
+
+  `(defun ,(alexandria:symbolicate "ALL-" table "S")  ()
+     (mito:select-dao ',table))
+  )
+
+;; To define many-to-many relationships,
+;; see also https://github.com/fukamachi/mito/discussions/161
+
+(defclass tag ()
+  ((name
+    :initarg :name
+    :accessor name
+    :initform nil
+    :col-type (or :null (:varchar 128))))
+  (:metaclass mito:dao-table-class)
+  (:documentation "A book can have many tags (categories).")
+  (:unique-keys name))
+
+(defmethod print-object ((obj tag) stream)
+  (print-unreadable-object (obj stream :type t)
+    (with-slots (name) obj
+      (format stream "~a" name))))
+
+(defclass book-tags ()
+  ((book :references book)
+   (tag :col-type tag))
+  (:metaclass mito:dao-table-class))
+
+;; #+nil
+;; (mito:select-dao 'BOOK-TAGS (sxql:where (:= :book-id 27)))
+
+;; (defmethod print-object ((obj book-tags) stream)
+;;   (print-unreadable-object (obj stream :type t)
+;;     (format stream "BOOK ~a TAG ~a"
+;;             (slot-value obj 'book-id)
+;;             ;; book and tag accessors are not defined, so unbound.
+;;             (slot-value obj 'tag-id))))
+
+
 (defclass book ()
   ((title
     :accessor title
@@ -40,6 +86,15 @@
     :initform nil
     :col-type (or :null shelf) ;; shelf must be defined before (?).
     :documentation "A card has only one shelf.")
+
+   (tags
+    ;; This column is even optional, we could do everything with the intermediate table
+    ;; and a method that collects the tag for a book.
+    ;; In fact, this slot won't be populated by Mito, we'll see "slot unbound".
+    :accessor tags
+    :initform nil
+    :col-type (or :null book-tags)
+    :documentation "A book can have many tags, aka categories.")
 
    (cover-url
     :accessor cover-url
@@ -75,3 +130,28 @@
   (print-unreadable-object (book stream :type t)
     (with-accessors ((id mito:object-id) (title title) (shelf shelf)) book
       (format stream "id ~a - ~a SHELF: ~a" id title (if shelf (name shelf) "")))))
+
+
+#+not-necessary
+(defun find-book-with-tags (&rest query)
+  (let ((book (apply #'mito:find-dao (cons 'book query))))
+    (when book
+      ;; It isn't really necessary to setf the tags on the book.
+      ;; We can use a method.
+      (setf (tags book)
+            (mito:select-dao 'book-tags
+              (sxql:where (:= :book-id
+                              (mito:object-id book)))))
+      book)))
+
+(defmethod tags (obj)
+  ;; null case
+  nil)
+
+(defmethod tags ((obj book))
+  (let ((book-tags
+            (mito:select-dao 'book-tags
+                (sxql:where (:= :book-id
+                                (mito:object-id obj))))))
+    (when book-tags
+     (mapcar #'tag book-tags))))

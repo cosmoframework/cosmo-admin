@@ -10,6 +10,12 @@
   '(
     book
     shelf
+    tag
+    book-tags ;; for migrations, but we don't want it in the app.
+    ;; So, we'll need 2 parameters:
+    ;; - the list of tables of the DB, for migrations
+    ;; - the list of tables for the dashboard.
+    ;; Mito doesn't help with retrieving the list of tables, does it?
     ))
 
 (defun connect (&optional (db-name *db-name*))
