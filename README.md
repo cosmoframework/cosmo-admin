@@ -19,6 +19,8 @@ Load `demo/cosmo-admin-demo.asd`, quickload the project, run its
 
 ## Trying sphinxcontrib-cldomain
 
+(see dev/sphinx branch)
+
 Install python libs:
 
     $ python3 -m venv env
