@@ -107,7 +107,24 @@ but not (or null shelf) ?
    (validators
     :initargs :validators
     :accessor validators
-    :documentation "Hash-table: key (field symbol) to a validator function.")))
+    :documentation "Hash-table: key (field symbol) to a validator function."))
+
+  (:documentation "Each table (model) that is to be shown in the dashboard needs to have an associated form.
+
+    Create forms with a regular defclass,
+    or with DEFINE-FORM,
+    and with DEFINE-FORMS.
+
+   Ex:
+
+     (define-forms '(book shelf tag))
+
+   which expands to
+
+     (defclass book-form (form)
+        ())
+
+   etc"))
 
 #+openbookstore
 (defclass book-form (form)
@@ -117,10 +134,24 @@ but not (or null shelf) ?
 (defclass place-form (form)
   ())
 
-;; => automatically create a <table>-form class for all tables.
-
 #+openbookstore
 (defparameter book-form (make-instance 'book-form :model 'book))
+
+;; We add a couple macros to automatically create a <table>-form class for tables.
+;; TODO: totally automate the creation of forms for all tables.
+(defmacro define-form (table)
+  `(defclass ,(alexandria:symbolicate table "-FORM") (mito-admin::form)
+     ()))
+
+(defmacro define-forms (tables)
+  ;; Create classes with function calls?
+  `(progn
+     ,@(loop :for table in (eval tables)  ; eval a list given as argument.
+             :collect `(define-form ,table))))
+;; generates:
+;; (progn
+;;   (define-form table1)
+;;   (define-form table2))
 
 
 (defparameter *template-select-input* (djula:compile-template* "includes/select.html"))
@@ -354,8 +385,9 @@ but not (or null shelf) ?
 
 (defun make-form (table)
   "From this table name, return a new form."
-  ;; XXX: here, if the class <db model>-form (shelf-form) doesn't exist why not define
-  ;; and create it?
+  ;; Normally, getting here all the form classes were already created,
+  ;; either with a defclass subclassing mito-admin::form,
+  ;; either with DEFINE-FORM and DEFINE-FORMS.
   (make-instance (alexandria:symbolicate (str:upcase table) "-" 'form)
                  :model (alexandria:symbolicate (str:upcase table))))
 

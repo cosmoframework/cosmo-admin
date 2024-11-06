@@ -2,17 +2,24 @@
 (in-package :cosmo-admin-demo)
 
 
-;; We currently define these manually, it's in the todo list to automatize it.
+;; We can define the forms manually,
+;; we use the macro DEFINE-FORMS for automation below.
 (defclass book-form (mito-admin::form)
   ())
-(defparameter book-form (make-instance 'book-form :model 'book))
 
+(defparameter book-form (make-instance 'book-form :model 'book))
 
 (defclass shelf-form (mito-admin::form)
   ())
+
 (defparameter shelf-form (make-instance 'shelf-form :model 'shelf))
 ;; TODO: rayon enregistré ? Mais pas bien affiché.
 ;; Sûrement la détection de modèle relié pétée.
+
+;; Let's define more required form classes on the fly:
+(mito-admin::define-forms '(tag))
+
+;; Now we can click on the tag records in the admin.
 
 
 (defmethod mito-admin::exclude-fields (book-form)
