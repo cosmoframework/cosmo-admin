@@ -62,6 +62,8 @@
   (let ((*package* (find-package *app-package*)))
     (with-app ()
       (render-index))))
+(defroute route-admin-redirect ("/admin" :metho :get) ()
+    (hunchentoot:redirect "/admin/"))
 
 (easy-routes:defroute route-admin-table ("/admin/:table"
                                          :method :get
