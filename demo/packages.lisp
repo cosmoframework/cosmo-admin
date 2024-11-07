@@ -6,7 +6,8 @@
   (:import-from :serapeum
    :dict)
   (:export
-   #:book))
+   #:book
+   #:start-app))
 
 ;; We could decompose with more packages but it adds friction.
 ;; (uiop:define-package :cosmo-admin-demo/models

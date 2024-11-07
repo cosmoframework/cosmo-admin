@@ -1,4 +1,11 @@
 
+;; Run with:
+;;
+;; sbcl --load demo1.lisp
+;;
+(load "mito-admin.asd")
+(load "demo/cosmo-admin-demo.asd")
+
 (ql:quickload "cosmo-pagination")
 (ql:quickload "mito-admin")
 (ql:quickload "cosmo-admin-demo")
@@ -11,4 +18,10 @@
 
 (ql:quickload "find-port")
 
-(cosmo-admin-demo::start-app :port (find-port:find-port :min 4284))
+
+(handler-bind ((error (lambda (c)
+                        (format *error-output* "~&Something happened. Quitting.~&")
+                        (print c)
+                        (print-backtrace)
+                        (uiop:quit 1))))
+  (cosmo-admin-demo::start-app :port (find-port:find-port :min 4284)))
