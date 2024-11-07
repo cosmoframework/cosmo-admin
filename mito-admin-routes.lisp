@@ -55,7 +55,7 @@
 ;; DEV: marche pas mal, sauf une exception quand on accède à la route… "current-user" is not defined => après recompilation, marche bien ! Success !! Merci à OpenBookStore et @gnuxie
 ;; TODO: ajouter droit d'accès à toutes les routes.
 
-(easy-routes:defroute route-admin-index ("/admin/" :method :get
+(defroute route-admin-index ("/admin/" :method :get
                                                    :decorators ((mito-admin-auth-web/v1::@check-roles protected-route))
                                                    ) ()
   "Admin index: show our database tables and a simple dashboard."
@@ -65,9 +65,9 @@
 (defroute route-admin-redirect ("/admin" :metho :get) ()
     (hunchentoot:redirect "/admin/"))
 
-(easy-routes:defroute route-admin-table ("/admin/:table"
-                                         :method :get
-                                         :decorators ((mito-admin-auth-web/v1::@check-roles protected-route)))
+(defroute route-admin-table ("/admin/:table"
+                             :method :get
+                             :decorators ((mito-admin-auth-web/v1::@check-roles protected-route)))
     (q (page :parameter-type 'integer) (page-size :parameter-type 'integer))
   "List this table's records with pagination."
   (with-app ()
@@ -76,7 +76,7 @@
                   :page page
                   :page-size page-size)))
 
-(easy-routes:defroute route-admin-record ("/admin/:table/:id" :method :get) ()
+(defroute route-admin-record ("/admin/:table/:id" :method :get) ()
   "Show record."
   (with-app ()
     (if (str:blankp id)
@@ -85,14 +85,14 @@
         (hunchentoot:redirect (easy-routes:genurl* 'route-admin-table :table table))
         (render-record (print (alexandria:symbolicate (str:upcase table))) id))))
 
-(easy-routes:defroute route-admin-record-create ("/admin/:table/create" :method :get) ()
+(defroute route-admin-record-create ("/admin/:table/create" :method :get) ()
   "Create a record: show a form."
   (with-app ()
     (log:info *package*)
     (with-csrf ()
       (create-record (alexandria:symbolicate (str:upcase table))))))
 
-(easy-routes:defroute route-admin-record-create/post ("/admin/:table/create" :method :post) ()
+(defroute route-admin-record-create/post ("/admin/:table/create" :method :post) ()
   "Create record (POST).
 
   Return to the table view or display the same form with errors."
@@ -111,7 +111,7 @@
          ;; (mapcar #'bookshops.messages:add-message (access action :successes))
          (hunchentoot:redirect (access action :redirect)))))))
 
-(easy-routes:defroute route-admin-record-delete/post ("/admin/:table/:id/delete" :method :post)
+(defroute route-admin-record-delete/post ("/admin/:table/:id/delete" :method :post)
     ()
   "Delete record."
   (with-app ()
@@ -129,14 +129,14 @@
          ;; (mapcar #'bookshops.messages:add-message (access action :messages))
          (hunchentoot:redirect (access action :redirect)))))))
 
-(easy-routes:defroute route-admin-record-edit ("/admin/:table/:id/edit" :method :get) ()
+(defroute route-admin-record-edit ("/admin/:table/:id/edit" :method :get) ()
   "Edit record: show a pre-filled form."
   (with-app ()
     (with-csrf ()
       (edit-record (alexandria:symbolicate (str:upcase table))
                    id))))
 
-(easy-routes:defroute route-admin-record-edit/post ("/admin/:table/:id/edit" :method :post) ()
+(defroute route-admin-record-edit/post ("/admin/:table/:id/edit" :method :post) ()
   "Save edited record (POST)."
   (log:info table id (hunchentoot:post-parameters*))
   (with-app ()
@@ -167,7 +167,7 @@
 ;;; section: search
 ;;;
 
-(easy-routes:defroute route-admin-table-search ("/admin/:table/search" :method :get)
+(defroute route-admin-table-search ("/admin/:table/search" :method :get)
   (q (page :parameter-type 'integer) (page-size :parameter-type 'integer))
   "Search records.
 
