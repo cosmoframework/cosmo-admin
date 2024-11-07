@@ -12,7 +12,10 @@
            #:class-direct-slot-names
            #:*test*
            #:slot-value?
-           #:tables))
+           #:tables
+           #:define-forms
+           #:define-form
+           #:form))
 
 (in-package :mito-admin)
 
