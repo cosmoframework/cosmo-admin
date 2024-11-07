@@ -388,8 +388,22 @@ but not (or null shelf) ?
   ;; Normally, getting here all the form classes were already created,
   ;; either with a defclass subclassing mito-admin::form,
   ;; either with DEFINE-FORM and DEFINE-FORMS.
-  (make-instance (alexandria:symbolicate (str:upcase table) "-" 'form)
-                 :model (alexandria:symbolicate (str:upcase table))))
+  ;;
+  ;; To check if a class exists, once again, beware of the current package.
+  (let ((class-name (alexandria:symbolicate (str:upcase table) "-" 'form)))
+    (handler-case
+        (make-instance class-name
+                       :model (alexandria:symbolicate (str:upcase table)))
+      (sb-pcl:class-not-found-error ()
+        (error "We couldn't find a form ~s for the table ~s~&~
+           in package ~a for app ~s.~&~
+           ~%~
+           Please create it with (define-forms '(~a))~&~
+           ~%~
+           Also ensure you are running your routes in the right app with (WITH-APP (*app-package*) …)."
+               class-name table
+               *package* *app-package*
+               table)))))
 
 (defmethod form-target ((obj form))
   "Format the POST action URL.
