@@ -31,8 +31,8 @@
 
 (defgeneric render-index ()
   (:method ()
-    (djula:render-template* *admin-index* nil
-                            :tables (tables))))
+    (render-app-template *admin-index* nil
+                         :tables (tables))))
 
 (defvar *pagination-template*)
 
@@ -105,7 +105,7 @@
 
       ;; (log:info messages pagination)
 
-      (djula:render-template* *admin-table* nil
+      (render-app-template *admin-table* nil
                               ;; :messages messages
                               :table table
                               :search-value search-value

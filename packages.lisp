@@ -17,7 +17,8 @@
            #:tables
            #:define-forms
            #:define-form
-           #:form))
+           #:form
+           #:render-app-template))
 
 (in-package :mito-admin)
 

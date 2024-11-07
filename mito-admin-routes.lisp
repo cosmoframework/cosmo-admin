@@ -23,6 +23,10 @@
 
   In other words, set the current *package* to our app's, so than we can reference its table symbols.
   Indeed, our default routes are defined under mito-admin, our DB classes under our project package, and 'MITO-ADMIN:BOOK is not the same as 'MY-APP::BOOK."
+  ;; However, the Djula templates are rendered in mito-admin and not the demo,
+  ;; so that it can access print-record and other methods… (see render-app-template).
+  ;; Fix the mess?
+  ;;
   ;; The issue is manipulating symbols, in the mito-admin package,
   ;; that exist in another package/app.
   ;; Instead of alexandria:symbolicate we'd need (find-symbol "BOOK" *my-app-package*).
@@ -42,12 +46,36 @@
      (hunchentools:harden-session-cookie :name "cosmo-admin-session")
      ,@body))
 
+;;;
+;;; Render our templates with a set of variables: users, app package...
+;;;
+(defun render-app-template (template &optional stream &rest template-arguments)
+  "A simple wrapper around djula:render-template* to always give a set of variables to the templates:
+  - current-user
+  - current-user-roles
+  - request-uri
 
-;;
-;; Set up roles and rights.
-;;
+  The Djula templates are rendered inside the mito-admin package context, so than it can access the print-record methods, and all."
+  (let ((template-arguments
+          (list*
+           :current-user (mito-admin-auth-web/v1::current-user)
+           :current-user-roles (mapcar #'string-downcase
+                                       (can:user-roles
+                                        (mito-admin-auth-web/v1::current-user)))
+           :request-uri (hunchentoot:request-uri*)
+           template-arguments)))
+    ;; package handling: the print-record methods are in the :mito-admin package,
+    ;; not in the demo.
+    (let ((djula:*template-package* (find-package :mito-admin)))
+      (apply (alexandria:curry #'djula:render-template* template stream)
+             template-arguments))))
 
-(mito-admin-auth/v1::define-role-access protected-route :view :editor)
+
+  ;;
+  ;; Set up roles and rights.
+  ;;
+
+  (mito-admin-auth/v1::define-role-access protected-route :view :editor)
 
 ;; Now protect each route with
 ;; :decorators ((@check-roles protected-route))
@@ -59,9 +87,9 @@
                                                    :decorators ((mito-admin-auth-web/v1::@check-roles protected-route))
                                                    ) ()
   "Admin index: show our database tables and a simple dashboard."
-  (let ((*package* (find-package *app-package*)))
-    (with-app ()
-      (render-index))))
+  (with-app ()
+    (render-index)))
+
 (defroute route-admin-redirect ("/admin" :metho :get) ()
     (hunchentoot:redirect "/admin/"))
 

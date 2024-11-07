@@ -266,7 +266,7 @@ but not (or null shelf) ?
       (:select
           (let ((objects (mito:select-dao field)))
             (log:info "caution: we expect ~a objects to have an ID and a NAME field" field)
-            (djula:render-template* *template-select-input* nil
+            (render-app-template *template-select-input* nil
                                     :name (or name field)
                                     :options objects
                                     :record record
@@ -465,7 +465,7 @@ but not (or null shelf) ?
            (fields (form-fields form))
            (inputs (collect-slot-inputs form fields)))
       (log:info form (form-target form))
-      (djula:render-template* *template-admin-create-record* nil
+      (render-app-template *template-admin-create-record* nil
                               :csrf-token (hunchentools:session-csrf-token)
                               :form form
                               :target (form-target form)
@@ -906,7 +906,7 @@ Works:
            (record (mito:find-dao table :id id))
            (inputs (collect-slot-inputs form fields :record record)))
       (log:info form (form-target form))
-      (djula:render-template* *template-admin-create-record* nil
+      (render-app-template *template-admin-create-record* nil
                               :csrf-token (hunchentools:session-csrf-token)
                               :form form
                               :target (edit-form-target form id)
