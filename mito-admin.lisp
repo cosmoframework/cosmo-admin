@@ -79,22 +79,37 @@
 #+(or)
 (class-slot-names 'book)
 
+(defun clean-print-object (s)
+  "Remove the #< and > part of the print-object result. Used for the default print-record."
+  (if s
+      (str:replace-using (list "#<" ""
+                               ">" "")
+                         s)
+      ""))
+
 (export 'print-record)
 (defgeneric print-record (o)
   (:documentation "Pretty print this record for end-users. Used everywhere in the admin: list of search results, the title of the record's view page, etc.
 
-  By default, it prints the print-object representation, like:
+  By default, it uses the print-object representation, but with the #< and the > stripped off.
 
-    #<SHELF shelf name>
+  If my print-object method prints this:
 
-  We can override the method to only print the name.
+    #<SHELF ID:1 - Programming>
+
+  we'll see
+
+    SHELF ID: 1 - Programming
+
+  We can override this method to print precisely what we want.
 
   Example:
 
   (defmethod print-record ((obj shelf))
     (name obj))")
   (:method (o)
-    (princ-to-string o)))
+    (let ((s (princ-to-string o)))
+      (clean-print-object s))))
 
 #+openbookstore
 (defmethod print-record ((o book))
