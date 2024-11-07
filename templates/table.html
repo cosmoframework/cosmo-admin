@@ -62,18 +62,13 @@ mito-admin · {{ table }}
       <td>
         <a href="/admin/{{ table | lower }}/{{ record.id }}">
 
-          <!-- We might want a special method, similar to print-object but without the formatting. -->
-          <!-- Because print-object might show more data than only the record name. -->
-
-          {% if record.name %}
-          {{ record.name }}
-
-          {% elif record.title %}
-          {{ record.title }}
-
+          <!-- NOTE: print-record is in the mito-admin package, not the demo. -->
+          {% if record.print-record %}
+          {{ record.print-record }}
           {% else %}
           {{ record }}
           {% endif %}
+
         </a>
       </td>
 
