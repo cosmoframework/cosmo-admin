@@ -28,7 +28,11 @@
   XXX: we look for mito-admin/demo/db.db"
   ;; also use mito:*connection*
   (let ((file (asdf:system-relative-pathname :cosmo-admin-demo
-                                             db-name)))
+                                             db-name))
+        (db-exists-p nil))
+
+    (when (uiop:file-exists-p db-name)
+      (setf db-exists-p t))
 
     (log:info "Connecting to ~a ~&" file)
     (setf *db* (mito:connect-toplevel :sqlite3 :database-name file))
@@ -45,8 +49,9 @@
     (log:info "creating base roles…")
     (mito-admin-auth/v1::bootstrap-base-roles)
 
-    (migrate-all)
-    (mito-admin-auth/v1::migrate-users-and-roles)
+    (when db-exists-p
+      (migrate-all)
+      (mito-admin-auth/v1::migrate-users-and-roles))
     ))
 
 ;;
