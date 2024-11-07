@@ -15,7 +15,7 @@
 ;;; - action buttons (to do)
 ;;; - more settings.
 
-(defparameter *tables* '()
+(defvar *tables* '()
   "List of tables names to include in the admin dashboard. Override with the MITO-ADMIN:TABLES method.")
 
 ;; Specialize for an admin app?
