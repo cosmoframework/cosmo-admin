@@ -24,4 +24,10 @@
                         (print c)
                         (print-backtrace)
                         (uiop:quit 1))))
+
+  (cosmo-admin-demo::connect)
+
+  (mito-admin-auth/v1::create-superuser "demo" "demo@demo.com" "demo")
+  (uiop:format! t "A demo user was created: demo / demo~&")
+
   (cosmo-admin-demo::start-app :port (find-port:find-port :min 4284)))

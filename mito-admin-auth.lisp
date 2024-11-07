@@ -60,7 +60,7 @@ Bootstrap roles: see database.lisp bootstrap-base-roles.
          :initarg :role
          :accessor user-role-role))
   (:metaclass mito:dao-table-class)
-  (:primary-key user role)
+  ;; (:primary-key user role)
   (:auto-pk nil)
   (:record-timestamps nil))
 

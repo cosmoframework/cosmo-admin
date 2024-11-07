@@ -22,6 +22,10 @@ aka
 
     sbcl --load demo1.lisp
 
+With Qlot, run
+
+    qlot exec sbcl --load demo1.lisp
+
 When ready, you'll see a message giving you the application port:
 
     Application started on port 4285.
