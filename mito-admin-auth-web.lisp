@@ -7,7 +7,9 @@
 (uiop:define-package :mito-admin-auth-web/v1
     (:use :cl)
   (:import-from :easy-routes
-                :defroute))
+                :defroute)
+  (:import-from :mito-admin
+                :render-app-template))
 
 (in-package :mito-admin-auth-web/v1)
 
@@ -34,18 +36,6 @@
 ;; (defparameter +permission-denied.html+ (djula:compile-template* "permission-denied.html"))
 ;; (defparameter +login.html+ (djula:compile-template* "login.html"))
 
-(defmacro render-template* (template &optional stream &rest template-arguments)
-  "A simple wrapper around djula:render-template to always give a set of variables to the templates:
-  - current-user
-  - current-user-roles
-  - request-uri"
-  (let ((template-arguments
-         (list* :current-user '(current-user)
-                :current-user-roles '(mapcar #'string-downcase (can:user-roles (current-user)))
-                :request-uri '(hunchentoot:request-uri*)
-                template-arguments)))
-    `(djula:render-template* ,template ,stream ,@template-arguments)))
-
 (djula:def-filter :user-name (user)
   (mito-admin-auth/v1::user-name user))
 
@@ -55,8 +45,8 @@
 
 (defroute login-route ("/login" :method :get)
     ((referer-route :parameter-type 'string :init-form "/"))
-  (render-template* +login.html+ nil
-                          :referer-route referer-route))
+  (render-app-template +login.html+ nil
+                       :referer-route referer-route))
 
 (defroute post-login-route ("/login" :method :post)
     ((email :parameter-type 'string :init-form "")
@@ -89,4 +79,4 @@
        (funcall next))
 
       (t (setf (hunchentoot:return-code*) hunchentoot:+http-forbidden+)
-         (render-template* +permission-denied.html+ nil)))))
+         (render-app-template +permission-denied.html+ nil)))))

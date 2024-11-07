@@ -5,12 +5,13 @@
 ;; Set up cosmo-admin, at last.
 ;;
 
-;; TODO: book.shelf not showed again.
-
 ;; find 'book symbol issue…
 (mito-admin::register-app :cosmo-admin-demo)
 ;; -> seems OK to render a record.
 
+;;; How should we print those objects to the user?
+;;; Typically, those appear as the title of a view page.
+;;; Instead of seing the default #<OBJECT name>, we want to print the object's name, title etc.
 (defmethod mito-admin::print-record ((o book))
   (or (title o)
       ;; and… just in case.
@@ -18,7 +19,10 @@
 
 (defmethod mito-admin::print-record ((o shelf))
   (or (name o)
-      ;; and… just in case.
+      (princ-to-string o)))
+
+(defmethod mito-admin::print-record ((o tag))
+  (or (name o)
       (princ-to-string o)))
 
 ;;

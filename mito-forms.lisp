@@ -107,7 +107,24 @@ but not (or null shelf) ?
    (validators
     :initargs :validators
     :accessor validators
-    :documentation "Hash-table: key (field symbol) to a validator function.")))
+    :documentation "Hash-table: key (field symbol) to a validator function."))
+
+  (:documentation "Each table (model) that is to be shown in the dashboard needs to have an associated form.
+
+    Create forms with a regular defclass,
+    or with DEFINE-FORM,
+    and with DEFINE-FORMS.
+
+   Ex:
+
+     (define-forms '(book shelf tag))
+
+   which expands to
+
+     (defclass book-form (form)
+        ())
+
+   etc"))
 
 #+openbookstore
 (defclass book-form (form)
@@ -117,10 +134,24 @@ but not (or null shelf) ?
 (defclass place-form (form)
   ())
 
-;; => automatically create a <table>-form class for all tables.
-
 #+openbookstore
 (defparameter book-form (make-instance 'book-form :model 'book))
+
+;; We add a couple macros to automatically create a <table>-form class for tables.
+;; TODO: totally automate the creation of forms for all tables.
+(defmacro define-form (table)
+  `(defclass ,(alexandria:symbolicate table "-FORM") (mito-admin::form)
+     ()))
+
+(defmacro define-forms (tables)
+  ;; Create classes with function calls?
+  `(progn
+     ,@(loop :for table in (eval tables)  ; eval a list given as argument.
+             :collect `(define-form ,table))))
+;; generates:
+;; (progn
+;;   (define-form table1)
+;;   (define-form table2))
 
 
 (defparameter *template-select-input* (djula:compile-template* "includes/select.html"))
@@ -235,7 +266,7 @@ but not (or null shelf) ?
       (:select
           (let ((objects (mito:select-dao field)))
             (log:info "caution: we expect ~a objects to have an ID and a NAME field" field)
-            (djula:render-template* *template-select-input* nil
+            (render-app-template *template-select-input* nil
                                     :name (or name field)
                                     :options objects
                                     :record record
@@ -354,10 +385,25 @@ but not (or null shelf) ?
 
 (defun make-form (table)
   "From this table name, return a new form."
-  ;; XXX: here, if the class <db model>-form (shelf-form) doesn't exist why not define
-  ;; and create it?
-  (make-instance (alexandria:symbolicate (str:upcase table) "-" 'form)
-                 :model (alexandria:symbolicate (str:upcase table))))
+  ;; Normally, getting here all the form classes were already created,
+  ;; either with a defclass subclassing mito-admin::form,
+  ;; either with DEFINE-FORM and DEFINE-FORMS.
+  ;;
+  ;; To check if a class exists, once again, beware of the current package.
+  (let ((class-name (alexandria:symbolicate (str:upcase table) "-" 'form)))
+    (handler-case
+        (make-instance class-name
+                       :model (alexandria:symbolicate (str:upcase table)))
+      (sb-pcl:class-not-found-error ()
+        (error "We couldn't find a form ~s for the table ~s~&~
+           in package ~a for app ~s.~&~
+           ~%~
+           Please create it with (define-forms '(~a))~&~
+           ~%~
+           Also ensure you are running your routes in the right app with (WITH-APP (*app-package*) …)."
+               class-name table
+               *package* *app-package*
+               table)))))
 
 (defmethod form-target ((obj form))
   "Format the POST action URL.
@@ -419,7 +465,7 @@ but not (or null shelf) ?
            (fields (form-fields form))
            (inputs (collect-slot-inputs form fields)))
       (log:info form (form-target form))
-      (djula:render-template* *template-admin-create-record* nil
+      (render-app-template *template-admin-create-record* nil
                               :csrf-token (hunchentools:session-csrf-token)
                               :form form
                               :target (form-target form)
@@ -860,7 +906,7 @@ Works:
            (record (mito:find-dao table :id id))
            (inputs (collect-slot-inputs form fields :record record)))
       (log:info form (form-target form))
-      (djula:render-template* *template-admin-create-record* nil
+      (render-app-template *template-admin-create-record* nil
                               :csrf-token (hunchentools:session-csrf-token)
                               :form form
                               :target (edit-form-target form id)

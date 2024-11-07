@@ -23,6 +23,10 @@ Create:
   - [X] ignore some fields
   - [X] choose related column
     - [X] select input for a to-1 relationship
+    - [X] have a usable input widget for many-to-many relationships
+      - [X] define a demo many-to-many: a book can have many tags.
+      - [ ] define a default input widget.
+      - Mito doesn't help much with many-to-manys though.
   - [-] form handling
     - [X] form validation
       - [X] basics

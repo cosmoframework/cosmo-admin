@@ -10,14 +10,35 @@ features: see TODOs.org
 
 Needs the latest https://github.com/cosmoframework/cosmo-pagination
 
+We have a qlfile for [Qlot](https://github.com/fukamachi/qlot/).
+
 # Demo
 
-Load `demo/cosmo-admin-demo.asd`, quickload the project, run its
-`start-app` function. The port (`:port` key argument) defaults to 4284.
+Run the demo from the terminal with:
+
+    make demo
+
+aka
+
+    sbcl --load demo1.lisp
+
+When ready, you'll see a message giving you the application port:
+
+    Application started on port 4285.
+
+To load it manually from your editor, load `mito-admin.asd` then
+`demo/cosmo-admin-demo.asd`, quickload the project, run its
+`start-app` function (see `web.lisp`).
+
+    (cosmo-admin-demo:start-app)
+
+The port (`:port` key argument) defaults to 4284.
 
 # Build the doc
 
 ## Trying sphinxcontrib-cldomain
+
+(see dev/sphinx branch)
 
 Install python libs:
 

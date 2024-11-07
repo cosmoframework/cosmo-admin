@@ -5,6 +5,8 @@
                 :dict)
   (:import-from :access
                 :access)
+  (:import-from :easy-routes
+                :defroute)
   (:import-from :hunchentools
                 #:require-session-csrf-token)
   (:export #:print-record
@@ -12,7 +14,11 @@
            #:class-direct-slot-names
            #:*test*
            #:slot-value?
-           #:tables))
+           #:tables
+           #:define-forms
+           #:define-form
+           #:form
+           #:render-app-template))
 
 (in-package :mito-admin)
 

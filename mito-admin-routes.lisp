@@ -23,6 +23,10 @@
 
   In other words, set the current *package* to our app's, so than we can reference its table symbols.
   Indeed, our default routes are defined under mito-admin, our DB classes under our project package, and 'MITO-ADMIN:BOOK is not the same as 'MY-APP::BOOK."
+  ;; However, the Djula templates are rendered in mito-admin and not the demo,
+  ;; so that it can access print-record and other methods… (see render-app-template).
+  ;; Fix the mess?
+  ;;
   ;; The issue is manipulating symbols, in the mito-admin package,
   ;; that exist in another package/app.
   ;; Instead of alexandria:symbolicate we'd need (find-symbol "BOOK" *my-app-package*).
@@ -42,12 +46,36 @@
      (hunchentools:harden-session-cookie :name "cosmo-admin-session")
      ,@body))
 
+;;;
+;;; Render our templates with a set of variables: users, app package...
+;;;
+(defun render-app-template (template &optional stream &rest template-arguments)
+  "A simple wrapper around djula:render-template* to always give a set of variables to the templates:
+  - current-user
+  - current-user-roles
+  - request-uri
 
-;;
-;; Set up roles and rights.
-;;
+  The Djula templates are rendered inside the mito-admin package context, so than it can access the print-record methods, and all."
+  (let ((template-arguments
+          (list*
+           :current-user (mito-admin-auth-web/v1::current-user)
+           :current-user-roles (mapcar #'string-downcase
+                                       (can:user-roles
+                                        (mito-admin-auth-web/v1::current-user)))
+           :request-uri (hunchentoot:request-uri*)
+           template-arguments)))
+    ;; package handling: the print-record methods are in the :mito-admin package,
+    ;; not in the demo.
+    (let ((djula:*template-package* (find-package :mito-admin)))
+      (apply (alexandria:curry #'djula:render-template* template stream)
+             template-arguments))))
 
-(mito-admin-auth/v1::define-role-access protected-route :view :editor)
+
+  ;;
+  ;; Set up roles and rights.
+  ;;
+
+  (mito-admin-auth/v1::define-role-access protected-route :view :editor)
 
 ;; Now protect each route with
 ;; :decorators ((@check-roles protected-route))
@@ -55,17 +83,19 @@
 ;; DEV: marche pas mal, sauf une exception quand on accède à la route… "current-user" is not defined => après recompilation, marche bien ! Success !! Merci à OpenBookStore et @gnuxie
 ;; TODO: ajouter droit d'accès à toutes les routes.
 
-(easy-routes:defroute route-admin-index ("/admin/" :method :get
+(defroute route-admin-index ("/admin/" :method :get
                                                    :decorators ((mito-admin-auth-web/v1::@check-roles protected-route))
                                                    ) ()
   "Admin index: show our database tables and a simple dashboard."
-  (let ((*package* (find-package *app-package*)))
-    (with-app ()
-      (render-index))))
+  (with-app ()
+    (render-index)))
 
-(easy-routes:defroute route-admin-table ("/admin/:table"
-                                         :method :get
-                                         :decorators ((mito-admin-auth-web/v1::@check-roles protected-route)))
+(defroute route-admin-redirect ("/admin" :metho :get) ()
+    (hunchentoot:redirect "/admin/"))
+
+(defroute route-admin-table ("/admin/:table"
+                             :method :get
+                             :decorators ((mito-admin-auth-web/v1::@check-roles protected-route)))
     (q (page :parameter-type 'integer) (page-size :parameter-type 'integer))
   "List this table's records with pagination."
   (with-app ()
@@ -74,7 +104,7 @@
                   :page page
                   :page-size page-size)))
 
-(easy-routes:defroute route-admin-record ("/admin/:table/:id" :method :get) ()
+(defroute route-admin-record ("/admin/:table/:id" :method :get) ()
   "Show record."
   (with-app ()
     (if (str:blankp id)
@@ -83,14 +113,14 @@
         (hunchentoot:redirect (easy-routes:genurl* 'route-admin-table :table table))
         (render-record (print (alexandria:symbolicate (str:upcase table))) id))))
 
-(easy-routes:defroute route-admin-record-create ("/admin/:table/create" :method :get) ()
+(defroute route-admin-record-create ("/admin/:table/create" :method :get) ()
   "Create a record: show a form."
   (with-app ()
     (log:info *package*)
     (with-csrf ()
       (create-record (alexandria:symbolicate (str:upcase table))))))
 
-(easy-routes:defroute route-admin-record-create/post ("/admin/:table/create" :method :post) ()
+(defroute route-admin-record-create/post ("/admin/:table/create" :method :post) ()
   "Create record (POST).
 
   Return to the table view or display the same form with errors."
@@ -109,7 +139,7 @@
          ;; (mapcar #'bookshops.messages:add-message (access action :successes))
          (hunchentoot:redirect (access action :redirect)))))))
 
-(easy-routes:defroute route-admin-record-delete/post ("/admin/:table/:id/delete" :method :post)
+(defroute route-admin-record-delete/post ("/admin/:table/:id/delete" :method :post)
     ()
   "Delete record."
   (with-app ()
@@ -127,14 +157,14 @@
          ;; (mapcar #'bookshops.messages:add-message (access action :messages))
          (hunchentoot:redirect (access action :redirect)))))))
 
-(easy-routes:defroute route-admin-record-edit ("/admin/:table/:id/edit" :method :get) ()
+(defroute route-admin-record-edit ("/admin/:table/:id/edit" :method :get) ()
   "Edit record: show a pre-filled form."
   (with-app ()
     (with-csrf ()
       (edit-record (alexandria:symbolicate (str:upcase table))
                    id))))
 
-(easy-routes:defroute route-admin-record-edit/post ("/admin/:table/:id/edit" :method :post) ()
+(defroute route-admin-record-edit/post ("/admin/:table/:id/edit" :method :post) ()
   "Save edited record (POST)."
   (log:info table id (hunchentoot:post-parameters*))
   (with-app ()
@@ -165,7 +195,7 @@
 ;;; section: search
 ;;;
 
-(easy-routes:defroute route-admin-table-search ("/admin/:table/search" :method :get)
+(defroute route-admin-table-search ("/admin/:table/search" :method :get)
   (q (page :parameter-type 'integer) (page-size :parameter-type 'integer))
   "Search records.
 

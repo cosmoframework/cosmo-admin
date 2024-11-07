@@ -15,7 +15,7 @@
 ;;; - action buttons (to do)
 ;;; - more settings.
 
-(defparameter *tables* '()
+(defvar *tables* '()
   "List of tables names to include in the admin dashboard. Override with the MITO-ADMIN:TABLES method.")
 
 ;; Specialize for an admin app?
@@ -31,8 +31,8 @@
 
 (defgeneric render-index ()
   (:method ()
-    (djula:render-template* *admin-index* nil
-                            :tables (tables))))
+    (render-app-template *admin-index* nil
+                         :tables (tables))))
 
 (defvar *pagination-template*)
 
@@ -43,6 +43,7 @@
                                          "src/templates/pagination.html")))
   *pagination-template*)
 
+;; XXX: wrap in function.
 (djula:add-template-directory (asdf:system-relative-pathname :cosmo-pagination
                                                              "src/templates/"))
 
@@ -104,7 +105,7 @@
 
       ;; (log:info messages pagination)
 
-      (djula:render-template* *admin-table* nil
+      (render-app-template *admin-table* nil
                               ;; :messages messages
                               :table table
                               :search-value search-value

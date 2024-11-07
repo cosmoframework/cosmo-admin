@@ -1,18 +1,16 @@
 
 (in-package :cosmo-admin-demo)
 
+;; The models are listed on the sidebar and we can view the list of records.
+;; But in order to click on a record and view or edit its fields,
+;; we need to define a form.
 
-;; We currently define these manually, it's in the todo list to automatize it.
+;; We can define forms manually:
 (defclass book-form (mito-admin::form)
   ())
-(defparameter book-form (make-instance 'book-form :model 'book))
 
-
-(defclass shelf-form (mito-admin::form)
-  ())
-(defparameter shelf-form (make-instance 'shelf-form :model 'shelf))
-;; TODO: rayon enregistré ? Mais pas bien affiché.
-;; Sûrement la détection de modèle relié pétée.
+;; and we can use the DEFINE-FORMS macro:
+(mito-admin:define-forms '(shelf tag))
 
 
 (defmethod mito-admin::exclude-fields (book-form)
