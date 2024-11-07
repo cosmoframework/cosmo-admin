@@ -81,7 +81,13 @@
 
 (export 'print-record)
 (defgeneric print-record (o)
-  (:documentation "Pretty print this record for end-users. Used everywhere in the admin: list of search results, the view page, etc.
+  (:documentation "Pretty print this record for end-users. Used everywhere in the admin: list of search results, the title of the record's view page, etc.
+
+  By default, it prints the print-object representation, like:
+
+    #<SHELF shelf name>
+
+  We can override the method to only print the name.
 
   Example:
 
