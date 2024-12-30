@@ -172,23 +172,13 @@ but not (or null shelf) ?
             (mito-admin::class-direct-slot-names model)))))
 
 (defgeneric exclude-fields (obj)
-  (:documentation "Return a list of fields (symbols) to exclude from the form. This method can be overriden. See also the form object :exclude-fields slot.")
+  (:documentation "Return a list of fields (symbols) to exclude from the form. This method can be overriden. See also the form object :exclude-fields slot.
+
+  See demo/form.lisp for the implementation of a method, that excludes fields such as:
+  shelf-id
+  tags-id")
   (:method (obj)
     (list)))
-
-#+openbookstore
-(defmethod exclude-fields (book-form)
-  "Return a list of field names (symbols) to exclude from the creation form."
-  '(title-ascii
-    publisher-ascii
-    authors-ascii
-    datasource
-    ;; ongoing: handle relations
-    ;; we need to exclude shelf, or we'll get an error on mito:insert-dao if the field is NIL.
-    ;; shelf
-    shelf-id
-    shelf2-id
-    ))
 
 ;; Do we want to get the search fields from a table name or a form class?
 (defmethod search-fields (table)
@@ -677,6 +667,7 @@ ok!
         if field/value
           collect field/value
         else
+          ;; NB: a CONS ending with NIL doesn't print like (FOO . NIL) but as a list (FOO)
           collect `(,field . nil)))
 
 ;; ???: we dispatch on table (symbol), but we use a form object,
