@@ -5,7 +5,8 @@
 ;; But in order to click on a record and view or edit its fields,
 ;; we need to define a form.
 
-;; We can define forms manually:
+;; We can define forms manually.
+;; (we can override default slots, but we can also override them by redefining the accessor methods)
 (defclass book-form (mito-admin::form)
   ())
 
@@ -16,10 +17,12 @@
 (defmethod mito-admin::exclude-fields (book-form)
   "Return a list of field names (symbols) to exclude from the creation form."
   '(title-ascii
-    ;; ONGOING: handle relations
+    ;; TODO: handle relations
     ;; we need to exclude shelf, or we'll get an error on mito:insert-dao if the field is NIL.
     ;; shelf
     shelf-id
+    ;; tags
+    tags-id
     ))
 
 (defmethod mito-admin::search-fields ((form book-form))
