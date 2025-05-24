@@ -155,4 +155,5 @@
                 (sxql:where (:= :book-id
                                 (mito:object-id obj))))))
     (when book-tags
+      ;; #'tag is or isn't created from the mito class definition… use the accessor, right?
      (mapcar #'tag book-tags))))
