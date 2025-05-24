@@ -598,7 +598,13 @@ ok!
 
   The Mito table-column-type of this field (symbol) is a DB table that is listed in our *tables*.
 
-  Return: the related field symbol or nil."
+  Return: the related field symbol or nil.
+
+  Example:
+
+    The BOOK class/table defines a TAGS slot/column that refers to BOOK-TAGS.
+    If BOOK-TAGS is in the (TABLES) list, this function returns t.
+"
   ;; mito.class:find-slot-by-name or again mito.class:table-column-type work on fully-qualified symbols.
   ;; Don't use str:upcase and alexandria:symbolicate to manipulate symbols like I did before.
   (let* ((slot (mito.class:find-slot-by-name model field))

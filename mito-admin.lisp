@@ -189,11 +189,17 @@
      (error "slot-value? object should not be null"))
     ((and (symbolp slot)
           ;; (symbolp o) ;; I saw this called with a Mito object. Correct?
+          ;;
+          ;; Example: TAGS refers to BOOK-TAGS which may be present in the (TABLES) list,
+          ;; so this is true,
+          ;; and TAGS will use its PRINT-SLOT method if defined.
           (field-is-related-column (if (symbolp o)
                                        o
                                        (type-of o)) ;; if book record, get 'book symbol.
                                    slot))
-     (log:info "render column for ~a" slot)
+     ;; If the PRINT-SLOT method for TAGS wasn't defined
+     ;; we would catch this case below, when looking for the fboundp TAGS.
+     (log:info "render column with PRINT-SLOT for ~a" slot)
      (print-slot o slot))
     ;; that's just less natural to call:
     ;; (print-record (slot-value o slot)))
