@@ -8,7 +8,7 @@
 ;; We can define forms manually.
 ;; (we can override default slots, but we can also override them by redefining the accessor methods)
 (defclass book-form (mito-admin::form)
-  ())
+  ((model :initform 'book)))
 
 ;; and we can use the DEFINE-FORMS macro:
 (mito-admin:define-forms '(shelf tag))

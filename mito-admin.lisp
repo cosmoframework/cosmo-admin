@@ -72,6 +72,9 @@
   (class-direct-slot-names (class-of *book*))
   =
   (class-direct-slot-names 'book)"
+  (when (null class)
+    (error "this form's model class is not defined. You probably need to create a form with :model 'table.~&~&
+   (make-instance 'book-form :model 'book)"))
   (let ((class (if (symbolp class)
                    (find-class class)
                    class)))
