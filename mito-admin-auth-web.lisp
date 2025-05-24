@@ -18,6 +18,7 @@
  (print (asdf:system-relative-pathname "mito-admin" "templates/")))
 
 (defparameter +login.html+ (djula:compile-template* "login.html"))
+(defparameter +base.html+ (djula:compile-template* "base.html"))
 (defparameter +permission-denied.html+ (djula:compile-template* "permission-denied.html"))
 
 (defun current-user ()
