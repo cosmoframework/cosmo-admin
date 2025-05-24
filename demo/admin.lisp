@@ -32,6 +32,11 @@
   (when o
     (access:accesses o slot 'name)))
 
+(defmethod mito-admin::print-slot (o (slot (eql 'tags)))
+  "User-friendly view of comma-separated tags when viewing a book record."
+  (when o
+    (str:join ", " (mapcar #'name (tags o)))))
+
 (defmethod mito-admin::render-slot ((obj book) (slot (eql 'title)))
   "We simply render a book title in a div."
   (format nil "<div> ~a </div>"
