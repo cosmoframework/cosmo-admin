@@ -59,7 +59,8 @@
 
 (defclass book-tags ()
   ((book :references book)
-   (tag :col-type tag))
+   (tag :col-type tag
+        :accessor tag))
   (:metaclass mito:dao-table-class))
 
 ;; #+nil
