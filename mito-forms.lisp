@@ -155,6 +155,7 @@ but not (or null shelf) ?
 
 
 (defparameter *template-select-input* (djula:compile-template* "includes/select.html"))
+(defparameter *template-select2-input* (djula:compile-template* "includes/select2.html"))
 
 (defparameter *template-admin-create-record* (djula:compile-template* "create_or_edit.html"))
 
@@ -250,6 +251,23 @@ but not (or null shelf) ?
 
   NAME: the column type field (symbol). If \"shelf2\" refers to the \"shelf\" table, FIELD is \"shelf2\" and NAME must be \"shelf\".
 
+  Available, default widgets:
+
+  :select
+  a HTML select
+
+  :textarea
+  a HTML textarea.
+
+  :datetime-local
+  HTML
+
+  :select2
+  using select2.js: allows for multiple selection, ajax search, dynamic option creation…
+
+  t
+  return an error
+
   See also `field-input'.")
   (:method (form field widget &key name record)
     (case widget
@@ -283,8 +301,30 @@ but not (or null shelf) ?
   <input type=\"datetime-local\" name=\"~a\" class=\"input\"> </input>
 </div>
 </div>" field field))
+      (:select2
+       ;; See the demo for an example and more comments.
+       ;;
+       ;; This code isn't generic, we must currently subclass FIELD-INPUT. Ideally it would be.
+       ;;
+       ;; If we want to be generic we are going to need widget parameters here: how to get all
+       ;; options, only the selected ones, what are the widget's options… but we can also leave all
+       ;; this to the specialized method.
+       (let* ((all-options nil) ;; example: (mito:select-dao 'cosmo-admin-demo::tag))
+              (record-options nil) ;; example: (cosmo-admin-demo::tags record)
+              ;;                      with our tags function (not generic but guessable).
+              (remaining-options (set-difference all-options record-options :key #'mito:object-id)))
+         ;; (log:info all-options record-options remaining-options)
+         (djula:render-template* mito-admin::*template-select2-input* nil
+                                 :name field
+                                 :record-options record-options
+                                 :remaining-options remaining-options
+                                 :record record
+                                 :empty-choice t
+                                 :empty-choice-label "-- choose tags… --"
+                                 :label "select tags"
+                                 :select-id "tags-select")))
       (t
-       (format nil "<div> todo for ~a </div>" field)))))
+       (error "the form widget ~a is not implemented. You can specialize FIELD-INPUT. See also this RENDER-WIDGET method." widget)))))
 
 ;;;
 ;;; end of input types/widgets experiment.
@@ -309,13 +349,14 @@ but not (or null shelf) ?
     (declare (ignorable form))
     (cond
       ((field-is-related-column (form-model form) field)
-       (log:info "render column for ~a" field)
+       (log:info "rendering column for ~a from generic field-input" field)
        (render-widget form (field-is-related-column (form-model form) field) :select
                       :name field
                       :record record))
       ((not (null (input-field-widget form field)))
        (render-widget form field (input-field-widget form field)
                       :record record))
+      ;XXX: do select2 here?
       (t
        (format nil "<div class=\"field\">
          <label class=\"label\"> ~a </label>

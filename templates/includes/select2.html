@@ -1,0 +1,22 @@
+<div class="field">
+  <label class="label" for="{{ name }}">{{ label }}</label>
+
+  <select class="js-example-basic-multiple"
+      name="tags[]"
+      multiple="multiple"
+      style="width: 100%">
+
+    {% for tag in record-options %}
+    <option value="{{ tag.name }}" selected="selected">
+      {{ tag.name }}
+    </option>
+    {% endfor %}
+
+    {% for tag in remaining-options %}
+    <option value="{{ tag.name }}">
+      {{ tag.name }}
+    </option>
+    {% endfor %}
+
+  </select>
+</div>

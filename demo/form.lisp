@@ -13,6 +13,11 @@
 ;; and we can use the DEFINE-FORMS macro:
 (mito-admin:define-forms '(shelf tag))
 
+;; Later on, create an instance of the form with
+;; (make-instance 'shelf-form :model 'shelf)
+
+
+;; We can exclude fields at the form definition or later on, with this generic function.
 
 (defmethod mito-admin::exclude-fields (book-form)
   "Return a list of field names (symbols) to exclude from the creation form."
@@ -24,6 +29,8 @@
     ;; tags
     tags-id
     ))
+
+;; We can define what fields to search on when the user filters records with the searc input.
 
 (defmethod mito-admin::search-fields ((form book-form))
   "The fields we search on from the text search input."
@@ -58,3 +65,46 @@
                             :empty-choice-label "-- choose a shelf… --"
                             :label "select a shelf"
                             :select-id "shelf-select")))
+
+;; We want to use a select2 widget to render the many tags a book can have.
+;; Our BOOK class defines the slot TAGS: that's what we specialize the method on.
+;;
+;; Il faut aussi bien recharger avec F5.
+
+(defmethod mito-admin::field-input ((form book-form) (field (eql 'tags)) &key record errors value)
+  "We override how the book.tags field is rendered for the form.
+  We want a select2: multiple tags are rendered inline, we have a nice autocomplete. select2 has many more features."
+  (declare (ignorable errors value))
+  (let* ((all-options (mito:select-dao 'tag))
+         ;; XXX: if we wanted to infer the required call to the TAGS function,
+         ;; whose information we don't have with Mito,
+         ;; we can check if TAGS is a bound function (like we do in SLOT-VALUE?).
+         (record-options (tags record))
+         (remaining-options (set-difference all-options record-options :key #'mito:object-id)))
+    (log:info all-options record-options remaining-options)
+    (djula:render-template* mito-admin::*template-select2-input* nil
+                            :name field
+                            :record-options record-options
+                            :remaining-options remaining-options
+                            :record (or record value)
+                            :empty-choice t
+                            :empty-choice-label "-- choose tags… --"
+                            :label "select tags"
+                            :select-id "tags-select")))
+
+#++
+(let ((record (mito:find-dao 'book))
+      (form (make-instance 'book-form :model 'book)))
+  (mito-admin::field-input form 'tags :record record))
+
+;; output is: HTML with select options.
+
+#+test-cosmo-admin-demo
+(fiveam:def-test field-input-tag-select2 ()
+    (let ((record (mito:find-dao 'book))
+          (form (make-instance 'book-form :model 'book)))
+      (let ((html (mito-admin::field-input form 'tags :record record)))
+        (fiveam:is (str:containsp "tag1" html)))))
+
+#++
+(setf fiveam:*run-test-when-defined* t)

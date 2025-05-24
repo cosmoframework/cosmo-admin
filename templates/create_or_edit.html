@@ -36,4 +36,67 @@ mito-admin · {{ table }}
 
 </form>
 
+<script type="text/javascript">
+  function setupTags () {
+
+    // Enable the select2 widget,
+    // add an event listener to save changes on the fly.
+    //
+    // So far we don't get the list of tags asynchronously, they are defined
+    // in the template in card_show.html.
+
+    $(document).ready(function() {
+
+        $('.js-example-basic-multiple').select2({
+            closeOnSelect: false,
+            tags: true,
+            // We can use its ajax property, in that case typing fires an ajax query (awesome),
+            // and we can't create a tag on the fly anymore?
+        });
+
+        var $eventSelect = $('.js-example-basic-multiple');
+
+        $eventSelect.on("change", function (e) {
+            console.log("tags changed", $eventSelect.val()); // JSON.stringify
+
+            let values = JSON.stringify($eventSelect.val());
+            let api_token = window.document.getElementById('api_token');
+            if (api_token) {
+                api_token = api_token.textContent;
+            }
+            let body = {
+                'pk': url_id(window.location.pathname),
+                'tags': $eventSelect.val(),
+                'abelujo-api-token': api_token,
+            };
+
+            // TODO: parameterize this.
+
+            let url = "/api/tags/";
+            fetch(url, {
+                method: "POST",
+                /* body: values, */
+                body: JSON.stringify(body),
+                headers: {
+                    'X-CSRFToken': getCSRFToken(),
+                    "Content-Type": "application/json",
+                }
+            })
+                .then( (data) => {
+                    console.log(data);
+                })
+                .catch((error) => {
+                    console.error('There has been a problem with tags:', error);
+                });
+
+        }); // $eventSelect
+
+  });  // document.ready
+  };
+
+
+  setupTags();
+
+</script>
+
 {% endblock %}
