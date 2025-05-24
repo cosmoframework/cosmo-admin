@@ -165,3 +165,9 @@
     (when book-tags
       ;; #'tag is or isn't created from the mito class definition… use the accessor, right?
      (mapcar #'tag book-tags))))
+
+(defun get-or-create-book-tag (book tag)
+  (let ((res (mito:find-dao 'book-tags :book book :tag tag)))
+    (if res
+        res
+        (mito:create-dao 'book-tags :book book :tag tag))))
