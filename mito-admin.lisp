@@ -214,13 +214,42 @@
     ((not (symbolp slot))
      (let ((name (slot-name slot)))
        (log:info "last case: slot-boundp avec " o slot name)
-       (when (and name (slot-boundp o name))
-         (slot-value o name))))
+       (cond
+         ((and name (slot-boundp o name))
+          (slot-value o name))
+         ((and name (fboundp name))
+          ;; with a many 2 many, such as book tags: name = TAGS and the slot isn't bound.
+          ;;
+          ;; It is possible TAGS is rendered earlier, see beginning of function.
+          (log:debug "the slot named ~a isn't bound, but we found a function bound with the same name => we are probably on a many-to-many relation with an intermediate table. We FUNCALL this function to get records." name)
+          (let ((res (funcall name o)))
+            res))
+         (t
+          (error "There is no function bound to ~a for a many2many relation. What shall we do? Specializing the PRINT-SLOT method might help. object is ~a" name o)))))
     (t
      (error "slot-value? doesn't know how to deal with object ~a of type ~a and the slot ~a of type ~a" o (type-of o) slot (type-of slot)))))
 
 #++
-(slot-value? COSMO-ADMIN-DEMO::COOKBOOK 'COSMO-ADMIN-DEMO::shelf)
+(let ((book (mito:find-dao 'cosmo-admin-demo::book :id 1)))
+  (slot-value? book 'COSMO-ADMIN-DEMO::shelf))
+
+#+test-cosmo-admin-demo
+(fiveam:def-test test-slot-value? ()
+  (let ((book (mito:find-dao 'cosmo-admin-demo::book :id 2))
+        (shelf nil)
+        (tags nil))
+    (setf shelf (slot-value? book 'COSMO-ADMIN-DEMO::shelf))
+    (format t "shelf of ~a is: ~a" book shelf)
+    (fiveam:is (str:non-blank-string-p shelf))
+
+    (setf tags (slot-value? book 'COSMO-ADMIN-DEMO::tags))
+    ;; 2 possibilities: the related column was rendered with print-slot, if it was
+    ;; specialized for this slot.
+    ;; In that case we get a string, comma-separated list of tags.
+    ;; or we try calling a function of the same name.
+    (format t "tags of ~a is: ~s" book tags)
+    (fiveam:is (str:non-blank-string-p tags))
+    ))
 
 #++
 (mapcar (^ (slot) (slot-value? p slot)) slots)
