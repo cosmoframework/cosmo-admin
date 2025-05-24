@@ -150,10 +150,18 @@
   nil)
 
 (defmethod tags ((obj book))
+  "Return a list of tags (TAG objects) of this book."
+  ;; Get BOOK-TAGS intermediate table.
   (let ((book-tags
+          (or
             (mito:select-dao 'book-tags
                 (sxql:where (:= :book-id
-                                (mito:object-id obj))))))
+                                (mito:object-id obj))))
+            ;; one day the above with book-id works, one day :book works… <2025-05-19>
+            (mito:select-dao 'book-tags
+              (sxql:where (:= :book obj))))
+            ))
+    ;; Return TAG objects.
     (when book-tags
       ;; #'tag is or isn't created from the mito class definition… use the accessor, right?
      (mapcar #'tag book-tags))))
