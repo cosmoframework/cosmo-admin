@@ -21,19 +21,24 @@ Create:
 
 - [-] create a record
   - [X] ignore some fields
-  - [X] choose related column
+  - [-] choose related column
     - [X] select input for a to-1 relationship
     - [X] have a usable input widget for many-to-many relationships
       - [X] define a demo many-to-many: a book can have many tags.
-      - [ ] define a default input widget.
-      - Mito doesn't help much with many-to-manys though.
-  - [-] form handling
+      - [X] define a default input widget.
+        - [X] 🚀 use select2 (see also tom-select, htmx-tom-select)
+      - Mito doesn't help much with many-to-manys
+        - but we can create a function by the same name of the slot
+          and call it to get values (tags slot, tags function to get a
+          record's tags, and that's a good start).
+  - [X] form handling
     - [X] form validation
       - [X] basics
     - [X] CSRF protection
       - in the create and edit forms.
+  - [ ] form handling (cont)
     - [ ] subforms (create a new shelf in the card form)
-    - client-side validation
+    - [ ] client-side validation
 
 Update:
 
