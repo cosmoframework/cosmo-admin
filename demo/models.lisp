@@ -178,13 +178,18 @@
       (log:debug "deleting tag in book: ~a" tag)
       (mito:delete-dao obj))))
 
-(defun get-or-create-tag (name)
-  (let ((res (mito:find-dao 'tag :name name)))
-    (unless res
-      (log:info "creating tag: ~a" name)
-      (setf res (mito:create-dao 'tag :name name)))
-    res))
+(defun get-or-create-tag (id/name)
+  "id/name (number or string) references either a tag ID or a new TAG name, to create."
+  (let ((id (if (numberp id/name)
+                id/name
+                (ignore-errors
+                 (parse-integer id/name)))))
+    (if (numberp id)
+        (mito:find-dao 'tag :id id)
+        (or (mito:find-dao 'tag :name id/name)
+            (mito:create-dao 'tag :name id/name)))))
 
+;; ; from TAG names
 (defgeneric update-book-tags-from-names (book tag-names)
   ;; XXX: we should surely update with IDs, not names. See select2 options.
   (:documentation "Update a book's tags from a list of tag names. Create new TAGs if necessary.
@@ -221,6 +226,74 @@
           do (get-or-create-book-tag book tag))
     tags))
 
+;; ;;;;;;;;;;;;;;;;;;;;;;
+;; from TAG IDs
+;; ;;;;;;;;;;;;;;;;;;;;;;
+(defgeneric update-book-tags (book tag-names)
+  (:documentation "Update a book's tags from a list of tag IDs. Create new TAGs if necessary.
+
+  BOOK: ID (integer) or book object
+  TAG-NAMES: ID (string or integer)."))
+
+(defmethod update-book-tags ((pk string) names)
+  (update-book-tags (parse-integer pk) names))
+
+(defmethod update-book-tags ((pk integer) names)
+  (let ((book (mito:find-dao 'book :id pk)))
+    (when book
+      (update-book-tags book names))))
+
+(defmethod update-book-tags ((book book) (names vector))
+  (update-book-tags book (coerce names 'list)))
+
+(defmethod update-book-tags ((book book) (tags-refs list))
+  (assert book)
+  (let ((existing (tags book))
+        (tags (loop for ref in tags-refs
+                    collect (get-or-create-tag ref)))
+        to-delete)
+
+    ;; delete
+    (setf to-delete (set-difference existing tags :key #'mito:object-id))
+    (log:info to-delete)
+    (loop for tag in to-delete
+          do (delete-book-tag book tag))
+
+    ;; create
+    (loop for tag in tags
+          do (get-or-create-book-tag book tag))
+    tags))
+
+#+test-cosmo-admin-demo
+(fiveam:def-test test-update-book-tags ()
+  ;; test setup: create objects.
+  (let* ((book (mito:create-dao 'book :title "test-title"))
+         (tag (mito:create-dao 'tag :name "test-tag1")))
+    (get-or-create-book-tag book tag)
+
+    (fiveam:is (equal (mito:object-id tag)
+                      (mito:object-id
+                       (first
+                        (tags book)))))
+
+    ;; test:
+    ;; "1" refers to an existing ID, a new TAG is created on the fly.
+    (update-book-tags book (list "1" "test-tag2"))
+    (fiveam:is (equal 2
+                      (length (tags book))))
+
+    ;; "test-tag2" should now be removed from the relation.
+    (update-book-tags book (list "1"))
+    (fiveam:is (equal 1
+                      (length (tags book))))
+
+    ;; test tear down.
+    (mito:delete-dao tag)
+    (mito:delete-dao book)
+    (mito:delete-dao (mito:find-dao 'tag :name "test-tag2"))
+    ))
+
+;; API endpoint.
 
 (easy-routes:defroute api/tags/POST ("/api/tags/" :method :POST) ()
   "Update the book TAGS with the ones given in the request body.
@@ -232,7 +305,6 @@
    hash-table with:
    - key \"pk\": the book ID (int)
    - key \"tags\": array of tags (strings)."
-  (log:info "hello tags")
   (let ((json (ignore-errors
                (shasht:read-json (hunchentoot:raw-post-data :force-text t))))
         (result (dict "status" 200
@@ -240,8 +312,8 @@
     (when json
       ;; (log:info json "with tag names " (gethash "tags" json))
       (handler-case
-          (update-book-tags-from-names (gethash "pk" json)
-                                       (gethash "tags" json))
+          (update-book-tags (gethash "pk" json)
+                            (gethash "tags" json))
         (error (c)
           (setf (gethash "message" result) "Internal error: tags were not saved.")
           (setf (gethash "status" result) 500)
@@ -256,7 +328,7 @@ Our api/tags JSON body:
 
  (dict
   "pk" "2"
-  "tags" #("tag1" "awesome" "tag-from-ui")
+  "tags" #("1" "2" "new-tag-name")
   )
 
 |#

@@ -71,7 +71,7 @@ mito-admin · {{ table }}
         var $eventSelect = $('.js-example-basic-multiple');
 
         $eventSelect.on("change", function (e) {
-            console.log("tags changed", $eventSelect.val()); // JSON.stringify
+            console.log("tags changed", $eventSelect.val());
 
             let values = JSON.stringify($eventSelect.val());
             let api_token = window.document.getElementById('api_token');
