@@ -31,6 +31,7 @@
                :local-time
                :log4cl
                :easy-routes
+               :shasht  ;; JSON
 
                ;; form validation
                :clavier

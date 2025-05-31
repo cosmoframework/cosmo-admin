@@ -171,3 +171,92 @@
     (if res
         res
         (mito:create-dao 'book-tags :book book :tag tag))))
+
+(defun delete-book-tag (book tag)
+  (let ((obj (mito:find-dao 'book-tags :book book :tag tag)))
+    (when obj
+      (log:debug "deleting tag in book: ~a" tag)
+      (mito:delete-dao obj))))
+
+(defun get-or-create-tag (name)
+  (let ((res (mito:find-dao 'tag :name name)))
+    (unless res
+      (log:info "creating tag: ~a" name)
+      (setf res (mito:create-dao 'tag :name name)))
+    res))
+
+(defgeneric update-book-tags-from-names (book tag-names)
+  ;; XXX: we should surely update with IDs, not names. See select2 options.
+  (:documentation "Update a book's tags from a list of tag names. Create new TAGs if necessary.
+
+  BOOK: ID (integer) or book object
+  TAG-NAMES: strings. "))
+
+(defmethod update-book-tags-from-names ((pk string) names)
+  (update-book-tags-from-names (parse-integer pk) names))
+
+(defmethod update-book-tags-from-names ((pk integer) names)
+  (let ((book (mito:find-dao 'book :id pk)))
+    (when book
+      (update-book-tags-from-names book names))))
+
+(defmethod update-book-tags-from-names ((book book) (names vector))
+  (update-book-tags-from-names book (coerce names 'list)))
+
+(defmethod update-book-tags-from-names ((book book) (names list))
+  (assert book)
+  (let ((existing (tags book))
+        (tags (loop for name in names
+                    collect (get-or-create-tag name)))
+        to-delete)
+
+    ;; delete
+    (setf to-delete (set-difference existing tags :key #'mito:object-id))
+    (log:info to-delete)
+    (loop for tag in to-delete
+          do (delete-book-tag book tag))
+
+    ;; create
+    (loop for tag in tags
+          do (get-or-create-book-tag book tag))
+    tags))
+
+
+(easy-routes:defroute api/tags/POST ("/api/tags/" :method :POST) ()
+  "Update the book TAGS with the ones given in the request body.
+
+   POST request.
+
+   Request body, as JSON:
+
+   hash-table with:
+   - key \"pk\": the book ID (int)
+   - key \"tags\": array of tags (strings)."
+  (log:info "hello tags")
+  (let ((json (ignore-errors
+               (shasht:read-json (hunchentoot:raw-post-data :force-text t))))
+        (result (dict "status" 200
+                      "message" "OK")))
+    (when json
+      ;; (log:info json "with tag names " (gethash "tags" json))
+      (handler-case
+          (update-book-tags-from-names (gethash "pk" json)
+                                       (gethash "tags" json))
+        (error (c)
+          (setf (gethash "message" result) "Internal error: tags were not saved.")
+          (setf (gethash "status" result) 500)
+          (log:warn "Error updating book tags: " c)
+          (unless hunchentoot:*catch-errors-p*
+            (error c))))
+
+      (shasht:write-json* result :stream nil))))
+
+#|
+Our api/tags JSON body:
+
+ (dict
+  "pk" "2"
+  "tags" #("tag1" "awesome" "tag-from-ui")
+  )
+
+|#

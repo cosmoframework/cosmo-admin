@@ -23,10 +23,13 @@ Create:
   - [X] ignore some fields
   - [-] choose related column
     - [X] select input for a to-1 relationship
-    - [X] have a usable input widget for many-to-many relationships
+    - [-] have a usable input widget for many-to-many relationships
       - [X] define a demo many-to-many: a book can have many tags.
       - [X] define a default input widget.
         - [X] 🚀 use select2 (see also tom-select, htmx-tom-select)
+      - [-] edit and save a book tags
+        - [X] with an API endpoint
+        - [ ] make the endpoint generic
       - Mito doesn't help much with many-to-manys
         - but we can create a function by the same name of the slot
           and call it to get values (tags slot, tags function to get a

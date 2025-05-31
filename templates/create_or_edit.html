@@ -37,6 +37,18 @@ mito-admin · {{ table }}
 </form>
 
 <script type="text/javascript">
+
+  function url_id (url) {
+      // Extract an id from the URL.
+      // Better: read the object ID from a hidden field.
+      let re = /\/(\d+)/;
+      let res = url.match(re);
+      if (res && res.length == 2) {
+          return res[1];
+      }
+      return null;
+  };
+
   function setupTags () {
 
     // Enable the select2 widget,
@@ -46,6 +58,8 @@ mito-admin · {{ table }}
     // in the template in card_show.html.
 
     $(document).ready(function() {
+
+        // TODO: parameterize this.
 
         $('.js-example-basic-multiple').select2({
             closeOnSelect: false,
@@ -67,18 +81,15 @@ mito-admin · {{ table }}
             let body = {
                 'pk': url_id(window.location.pathname),
                 'tags': $eventSelect.val(),
-                'abelujo-api-token': api_token,
             };
-
-            // TODO: parameterize this.
 
             let url = "/api/tags/";
             fetch(url, {
                 method: "POST",
                 /* body: values, */
                 body: JSON.stringify(body),
+                // auth tokens are included.
                 headers: {
-                    'X-CSRFToken': getCSRFToken(),
                     "Content-Type": "application/json",
                 }
             })

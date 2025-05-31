@@ -7,6 +7,7 @@
       style="width: 100%">
 
     {% for tag in record-options %}
+    <!-- TODO: must we not use PKs as values? -->
     <option value="{{ tag.name }}" selected="selected">
       {{ tag.name }}
     </option>
