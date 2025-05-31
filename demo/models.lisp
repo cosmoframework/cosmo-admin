@@ -18,7 +18,7 @@
   (:unique-keys name))
 
 (defmethod print-object ((obj shelf) stream)
-  (print-unreadable-object (obj stream :type t)
+  (print-unreadable-object (obj stream :type t :identity t)
     (format stream "ID: ~a - ~a"
             (mito:object-id obj)
             (if (str:non-blank-string-p (name obj))
@@ -53,7 +53,7 @@
   (:unique-keys name))
 
 (defmethod print-object ((obj tag) stream)
-  (print-unreadable-object (obj stream :type t)
+  (print-unreadable-object (obj stream :type t :identity t)
     (with-slots (name) obj
       (format stream "~a" name))))
 
@@ -67,7 +67,7 @@
 ;; (mito:select-dao 'BOOK-TAGS (sxql:where (:= :book-id 27)))
 
 ;; (defmethod print-object ((obj book-tags) stream)
-;;   (print-unreadable-object (obj stream :type t)
+;;   (print-unreadable-object (obj stream :type t :identity t)
 ;;     (format stream "BOOK ~a TAG ~a"
 ;;             (slot-value obj 'book-id)
 ;;             ;; book and tag accessors are not defined, so unbound.
@@ -128,7 +128,7 @@
     nil))
 
 (defmethod print-object ((book book) stream)
-  (print-unreadable-object (book stream :type t)
+  (print-unreadable-object (book stream :type t :identity t)
     (with-accessors ((id mito:object-id) (title title) (shelf shelf)) book
       (format stream "id ~a - ~a SHELF: ~a" id title (if shelf (name shelf) "")))))
 
