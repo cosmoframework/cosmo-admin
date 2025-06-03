@@ -75,16 +75,36 @@
 #|
 <2025-06-04>
 I once defined :references :book (instead of :references (book id) as per the doc)
-and it was very bad, each "book" was a string, gotten from print-object, which is very wrong and fragile.
+and either it's its fault, either an error when populating my DB,
+but it was very bad, each "book" was a string, gotten from print-object, which is very wrong and fragile.
 
-with book :col-type book we get a book and a book-id field in the DB. book remains unbound.
-It's surely better with :references, the doc shows only one book-id field.
+with book :col-type book we get a book-id field in the DB, and Mito creates a book field which remains unbound.
+Better with :references ?
 
 (mito:select-dao 'book-tags
              (sxql:where (:= :book book)))
 (#<BOOK-TAGS {1007CD71C3}> #<BOOK-TAGS {1007CD8573}>)
 #<SXQL-STATEMENT: SELECT * FROM book_tags WHERE (book = '#<BOOK id 2 - Common Lisp Recipes SHELF: Programming>')>
 ^^^ PRINT-OBJECT you'd rather not have :identity t !
+
+<2025-06-04> using :references (book id) makes it impossible to create a DB from scratch, error on the initial migration.
+
+Error while parsing arguments to DESTRUCTURING-BIND:
+  too few elements in
+    ()
+  to satisfy lambda list
+    (TYPE &OPTIONAL ARGS &REST ATTRS):
+  at least 1 expected, but got 0
+
+      [No Locals]
+  1: (SXQL.CLAUSE::MAKE-SQL-COLUMN-TYPE-FROM-LIST NIL)
+      Locals:
+        VAL = NIL
+  2: (SXQL.CLAUSE:MAKE-COLUMN-DEFINITION-CLAUSE #S(SXQL.SQL-TYPE:SQL-SYMBOL :NAME "book" :TOKENS ("book")) :TYPE NIL :AUTO-INCREMENT NIL :PRIMARY-KEY NIL :NOT-NULL T)
+      Locals:
+        ARGS = (:TYPE NIL :AUTO-INCREMENT NIL :PRIMARY-KEY NIL ...)
+        COLUMN-NAME = #S(SXQL.SQL-TYPE:SQL-SYMBOL :NAME "book" :TOKENS ("book"))
+
 |#
 
 ;; #+nil
@@ -152,6 +172,9 @@ It's surely better with :references, the doc shows only one book-id field.
     nil))
 
 (defmethod print-object ((book book) stream)
+  ;; devel: I once got issues from :identity t,
+  ;; because in book-tags Mito created "book" from print-object
+  ;; (but only book_id is a DB field).
   (print-unreadable-object (book stream :type t :identity t)
     (with-accessors ((id mito:object-id) (title title) (shelf shelf)) book
       (format stream "id ~a - ~a SHELF: ~a" id title (if shelf (name shelf) "")))))
@@ -178,17 +201,19 @@ It's surely better with :references, the doc shows only one book-id field.
   ;; Get BOOK-TAGS intermediate table.
   (let ((book-tags
           (or
-            (mito:select-dao 'book-tags
-                (sxql:where (:= :book-id
-                                (mito:object-id obj))))
-            ;; one day the above with book-id works, one day :book works… <2025-05-19>
-            (mito:select-dao 'book-tags
-              (sxql:where (:= :book obj))))
-            ))
+           (mito:select-dao 'book-tags
+             (sxql:where (:= :book-id
+                             (mito:object-id obj))))
+           ;; one day the above with book-id works, one day :book works… <2025-05-19>
+           (mito:select-dao 'book-tags
+             ;; an issue? Check that "book" isn't a string from print-object.
+             (sxql:where (:= :book obj))))
+          ))
     ;; Return TAG objects.
     (when book-tags
       ;; #'tag is or isn't created from the mito class definition… use the accessor, right?
-     (mapcar #'tag book-tags))))
+      ;; caution: here too I saw tag set to NIL in a book-tag object but the tag-id being set.
+      (mapcar #'tag book-tags))))
 
 (defun get-or-create-book-tag (book tag)
   (let ((res (mito:find-dao 'book-tags :book book :tag tag)))

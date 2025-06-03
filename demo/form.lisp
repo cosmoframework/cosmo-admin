@@ -79,6 +79,11 @@
          ;; XXX: if we wanted to infer the required call to the TAGS function,
          ;; whose information we don't have with Mito,
          ;; we can check if TAGS is a bound function (like we do in SLOT-VALUE?).
+
+         ;; <2025-06-04> I experienced an issue where (tags record) was returning NIL…
+         ;; check the book-tags fields how book-id (db field) and book (not a db field)
+         ;; are represented.
+         ;; In my case book was a string, from print-object… wrong. :identity t didn't help.
          (record-options (tags record))
          (remaining-options (set-difference all-options record-options :key #'mito:object-id)))
     (log:info all-options record-options remaining-options)
