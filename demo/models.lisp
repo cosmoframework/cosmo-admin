@@ -297,14 +297,18 @@ Error while parsing arguments to DESTRUCTURING-BIND:
 
 (defmethod update-book-tags ((book book) (tags-refs list))
   (assert book)
-  (let ((existing (tags book))
-        (tags (loop for ref in tags-refs
-                    collect (get-or-create-tag ref)))
+  (let ((existing
+          ;; removing null: might be sign of another issue, but also defensive.
+          (remove-if #'null (tags book)))
+        (tags (remove-if #'null
+                         (loop for ref in tags-refs
+                               collect (get-or-create-tag ref))))
         to-delete)
 
     ;; delete
+    ;; ;XXX: we get NIL in a list of tags from select2, why?
+    ;; (log:info existing tags to-delete)
     (setf to-delete (set-difference existing tags :key #'mito:object-id))
-    (log:info to-delete)
     (loop for tag in to-delete
           do (delete-book-tag book tag))
 
