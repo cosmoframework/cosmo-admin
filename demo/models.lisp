@@ -17,6 +17,10 @@
   (:documentation "Shelf: where is the book located.")
   (:unique-keys name))
 
+(defun create-base-shelves ()
+  (dolist (name (list "programming" "histoire"))
+    (mito:create-dao 'shelf :name name)))
+
 (defmethod print-object ((obj shelf) stream)
   (print-unreadable-object (obj stream :type t :identity t)
     (format stream "ID: ~a - ~a"
@@ -51,6 +55,10 @@
   (:metaclass mito:dao-table-class)
   (:documentation "A book can have many tags (categories).")
   (:unique-keys name))
+
+(defun create-base-tags ()
+  (dolist (name (list "awesome" "must-read" "tag-from-ui"))
+    (mito:create-dao 'tag :name name)))
 
 (defmethod print-object ((obj tag) stream)
   (print-unreadable-object (obj stream :type t :identity t)

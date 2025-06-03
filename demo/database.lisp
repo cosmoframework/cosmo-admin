@@ -72,3 +72,6 @@
     (error "Please connect to the DB."))
   (ensure-tables-exist)
   (mapcar #'mito:migrate-table (mito-admin::tables)))
+
+(defun create-base-superuser ()
+  (mito-admin-auth/v1::create-superuser "demo" "demo@demo.com" "demo"))
