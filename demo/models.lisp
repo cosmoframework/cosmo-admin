@@ -58,10 +58,26 @@
       (format stream "~a" name))))
 
 (defclass book-tags ()
-  ((book :references book)
+  ((book :col-type book
+         :accessor book)
    (tag :col-type tag
         :accessor tag))
   (:metaclass mito:dao-table-class))
+
+#|
+<2025-06-04>
+I once defined :references :book (instead of :references (book id) as per the doc)
+and it was very bad, each "book" was a string, gotten from print-object, which is very wrong and fragile.
+
+with book :col-type book we get a book and a book-id field in the DB. book remains unbound.
+It's surely better with :references, the doc shows only one book-id field.
+
+(mito:select-dao 'book-tags
+             (sxql:where (:= :book book)))
+(#<BOOK-TAGS {1007CD71C3}> #<BOOK-TAGS {1007CD8573}>)
+#<SXQL-STATEMENT: SELECT * FROM book_tags WHERE (book = '#<BOOK id 2 - Common Lisp Recipes SHELF: Programming>')>
+^^^ PRINT-OBJECT you'd rather not have :identity t !
+|#
 
 ;; #+nil
 ;; (mito:select-dao 'BOOK-TAGS (sxql:where (:= :book-id 27)))
