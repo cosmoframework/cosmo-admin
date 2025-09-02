@@ -300,7 +300,14 @@
 (defgeneric render-slot (object slot)
   (:documentation "try it")
   (:method (object slot)
-    (format nil " <div>~a</div>" (slot-value? object slot))))
+    ;; devel: see in the demo our needs to render tags. Be generic, as we do
+    ;; with slot-value? and collect-fields-values.
+    ;;
+    ;; mmh maybe we just needed to return a string and not a #<..> object which is hidden html.
+    (format nil " <div>~a</div>"
+            ;; trying:
+            (field-value-to-string
+             (slot-value? object slot)))))
 
 ;; (defmethod render-slot ((obj book) (slot (eql 'title)))
 ;;   (format nil "<div> ~a </div>"
