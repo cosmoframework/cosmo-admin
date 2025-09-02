@@ -128,16 +128,19 @@ Error while parsing arguments to DESTRUCTURING-BIND:
     :col-type (or :null shelf) ;; shelf must be defined before (?).
     :documentation "A card has only one shelf.")
 
-   ;; (tags
-   ;;  ;; This column is even optional, we could do everything with the intermediate table
-   ;;  ;; and a method that collects the tag for a book.
-   ;;  ;; In fact, this slot won't be populated by Mito, we'll see "slot unbound".
-   ;;  ;; <2025-09-02> so, let's NOT define it, because we need to define book-tags *after*
-   ;;  ;; the book class. Loading error problem.
-   ;;  :accessor tags
-   ;;  :initform nil
-   ;;  :col-type (or :null book-tags)
-   ;;  :documentation "A book can have many tags, aka categories.")
+   (tags
+    ;; This column could be optional, we could do everything with the intermediate table
+    ;; and a method that collects the tags for a book,
+    ;; but of course we need a "tags" slot to see a "tags" widget in the app.
+    ;;
+    ;; This slot won't be populated by Mito, we'll see "slot unbound".
+    ;; We use another "tags" function to get the many-to-many results.
+    ;;
+    ;; :accessor tags  ;; no need of this accessor. Define a tags function later.
+    :initform nil
+    ;; :col-type (or :null book-tags)  ;; loading order: book-tags isn't defined. Not needed either.
+    :col-type (or :null)
+    :documentation "A book can have many tags, aka categories. Don't use accessors to access tags, it isn't populated by Mito.")
 
    (cover-url
     :accessor cover-url
