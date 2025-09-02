@@ -957,10 +957,16 @@ Works:
 (defgeneric update-record-with-params (record params)
   (:documentation "Update slots, don't save to DB.
 
-   RECORD: DB object. PARAMS: alist with key (symbol), val.")
+   RECORD: DB object. PARAMS: alist with key (symbol), val.
+
+   many-to-many records are NOT saved and simply ignored,
+   if their symbol naming the form field is like 'field[]', with '[]',
+   like it happens with book tags that are handled and saved on the fly
+   with the select2 widget.")
   (:method (record params)
     (loop for (key . val) in params
           unless (equal "ID" key)       ;; just in case.
+          unless (str:containsp "[]" (princ-to-string key)) ;; like many-to-many tags
           do (setf (slot-value record key) val))))
 
 #+test-openbookstore

@@ -29,6 +29,11 @@ Create:
         - [X] 🚀 use select2 (see also tom-select, htmx-tom-select)
       - [-] edit and save a book tags
         - [X] with an API endpoint
+        - [ ] data validation in the API endpoint
+        - [X] make the "save" button pass. We got: "the slot TAGS[] is
+          missing from the object". Ignore this in
+          update-record-with-params, this saving tags is handled by the select2 widget.
+        - [ ] tags don't show on the view page of a book?
         - [ ] make the endpoint generic
       - Mito doesn't help much with many-to-manys
         - but we can create a function by the same name of the slot
