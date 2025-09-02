@@ -209,8 +209,18 @@
      (slot-value o slot))
     ((and (symbolp slot)
           (not (slot-boundp o slot)))
-     (log:info "slot ~a is unbound in ~a" slot o)
-     nil)
+     (log:info "slot ~a is unbound in ~a. Try funcall-ing the slot symbol" slot o)
+     ;; XXX: if slot as a function is bound, call it. Must be with the Fully Qualified Package.
+     ;; see why (collect-fields-values *COOKBOOK* '(TAGS))
+     ;; doesn't return any tags.
+     ;; This does:
+     ;; (mito-admin::collect-fields-values *COOKBOOK* '(COSMO-ADMIN-DEMO::TAGS))
+     ;; (in uppercase of course).
+     ;;
+     ;; with-app didn't help?
+     (when (fboundp slot)
+       (funcall slot o))
+     )
     ((not (symbolp slot))
      (let ((name (slot-name slot)))
        (log:info "last case: slot-boundp avec " o slot name)
@@ -357,9 +367,24 @@
           collect
             (list :name name :value val))))
 
+(defun field-value-to-string (value)
+  "Return value, or a comma-separated list of strings."
+  (typecase value
+    (string value)
+    ;; print-record cleans up print-object,
+    ;; it would be smarter to use print-slot.
+    (cons (str:join ", " (mapcar #'print-record value)))
+    (t
+     (log:debug "we'll want to turn this into a string, don't we? ~s" value)
+     value)))
+
 (defun collect-fields-values (o fields)
+  "Call slot-value? on all the given fields (symbols).
+
+  We want to return strings, not lisp objects."
   (loop for field in fields
-        collect (list :name field :value (slot-value? o field))))
+        for value = (slot-value? o field)
+        collect (list :name field :value (field-value-to-string value))))
 
 
 (defgeneric render-input (obj slot)

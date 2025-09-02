@@ -79,3 +79,9 @@
 
 #++
 (render-slot p 'title)
+
+(defmethod mito-admin::render-slot ((obj book) (slot (eql 'tags)))
+  ;; this is also inferred in collect-fields-values by slot-value?
+  ;; Could this be inferred in base render-slot too?
+  (str:join ", " (mapcar #'name (funcall slot obj)))
+  )

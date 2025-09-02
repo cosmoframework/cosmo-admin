@@ -7,7 +7,9 @@
    :dict)
   (:export
    #:book
-   #:start-app))
+   #:start-app
+   #:tags  ;; does this export help for collect-fields-values ? Pretty sure no.
+   ))
 
 ;; We could decompose with more packages but it adds friction.
 ;; (uiop:define-package :cosmo-admin-demo/models
