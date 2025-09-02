@@ -65,12 +65,8 @@
     (with-slots (name) obj
       (format stream "~a" name))))
 
-(defclass book-tags ()
-  ((book :col-type book
-         :accessor book)
-   (tag :col-type tag
-        :accessor tag))
-  (:metaclass mito:dao-table-class))
+;; see book-tags below… important loading order.
+
 
 #|
 <2025-06-04>
@@ -132,14 +128,16 @@ Error while parsing arguments to DESTRUCTURING-BIND:
     :col-type (or :null shelf) ;; shelf must be defined before (?).
     :documentation "A card has only one shelf.")
 
-   (tags
-    ;; This column is even optional, we could do everything with the intermediate table
-    ;; and a method that collects the tag for a book.
-    ;; In fact, this slot won't be populated by Mito, we'll see "slot unbound".
-    :accessor tags
-    :initform nil
-    :col-type (or :null book-tags)
-    :documentation "A book can have many tags, aka categories.")
+   ;; (tags
+   ;;  ;; This column is even optional, we could do everything with the intermediate table
+   ;;  ;; and a method that collects the tag for a book.
+   ;;  ;; In fact, this slot won't be populated by Mito, we'll see "slot unbound".
+   ;;  ;; <2025-09-02> so, let's NOT define it, because we need to define book-tags *after*
+   ;;  ;; the book class. Loading error problem.
+   ;;  :accessor tags
+   ;;  :initform nil
+   ;;  :col-type (or :null book-tags)
+   ;;  :documentation "A book can have many tags, aka categories.")
 
    (cover-url
     :accessor cover-url
@@ -162,6 +160,13 @@ Error while parsing arguments to DESTRUCTURING-BIND:
   The shelf refers to another table.
 
   After modification of the DB schema, run (migrate-all)."))
+
+(defclass book-tags ()
+  ((book :col-type book
+         :accessor book)
+   (tag :col-type tag
+        :accessor tag))
+  (:metaclass mito:dao-table-class))
 
 (defgeneric name (obj)
   (:documentation "Calling the NAME accessor on a null object or a blank string would fail, since the method is expecting either a book or a shelf object. We define a default implementation that returns NIL instead of erroring out.
