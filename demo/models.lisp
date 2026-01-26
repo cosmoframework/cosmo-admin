@@ -364,12 +364,16 @@ Error while parsing arguments to DESTRUCTURING-BIND:
    Request body, as JSON:
 
    hash-table with:
-   - key \"pk\": the book ID (int)
+   - key \"pk\": the book ID (int). If the book doesn't exist yet in the DB, do nothing.
    - key \"tags\": array of tags (strings)."
   (let ((json (ignore-errors
                (shasht:read-json (hunchentoot:raw-post-data :force-text t))))
         (result (dict "status" 200
                       "message" "OK")))
+    (when (equal :null (gethash "pk" json))
+      (log:info "updating a book tag on the ly by book pk, but the book doesn't exist yet in DB: do nothing")
+      (return-from api/tags/POST))
+
     (when json
       ;; (log:info json "with tag names " (gethash "tags" json))
       (handler-case
