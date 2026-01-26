@@ -40,6 +40,10 @@ Bootstrap roles: see database.lisp bootstrap-base-roles.
           :accessor user-email))
   (:metaclass mito:dao-table-class))
 
+(defmethod print-object ((user user) stream)
+  (print-unreadable-object (user stream :type t :identity t)
+    (format stream "name: ~a, email: ~a" (user-name user) (user-email user))))
+
 (defclass role ()
   ((name :col-type (:varchar 50)
          :initarg :name
