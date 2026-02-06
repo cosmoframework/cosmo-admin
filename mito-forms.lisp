@@ -680,25 +680,61 @@ ok!
                  ;; (use cleanup-params-keywords to avoid).
                  (progn
                    (log:info "~a is NOT a related column: ~s" field col-obj)
-                   (log:info "ignoring field with no value: " field)))
+                   (log:info "ignoring and also deleting field with no value: " field)
+                   (setf params (remove field params :test #'equal :key #'car))
+                   ))
         else
           do
              (log:info "ignoring column ~a, not found in (tables)" col))
   params)
 
-;;xxx: very shitty test. The macro argument doesn't help?
-#+test-openbookstore
-(with-app (:cosmo-admin-demo)
-  (let ((params (replace-related-objects 'cosmo-admin-demo::book '(("TITLE" . "test") ("SHELF" . "1")))))
-  ;; => (("TITLE" . "test") ("SHELF" . #<SHELF 1 - Histoire>))
-    (assert (not (equal (cdr (assoc "SHELF" params :test #'equal))
-                        "1"))))
-  )
+#++
+(push 'test-openbookstore *features*)
 
 #+test-openbookstore
-(with-app (:cosmo-admin-demo)
-  (let ((params (replace-related-objects 'cosmo-admin-demo::book '(("TITLE" . "test") ("SHELF" . NIL)))))
-    (assert params))
+(fiveam:def-suite test-forms
+  :description "Test forms creation and validation.")
+
+#+test-openbookstore
+(fiveam:in-suite test-forms)
+
+#+test-openbookstore
+(setf fiveam:*run-test-when-defined* t)
+
+
+;; xxx: very shitty test. The macro argument doesn't help?
+#+test-openbookstore
+(fiveam:test replace-related-objects
+    (with-app (:cosmo-admin-demo)
+      (let ((params (replace-related-objects 'cosmo-admin-demo::book '(("TITLE" . "test") ("SHELF" . "1")))))
+        ;; Replace "1" by a shelf object:
+        ;; => (("TITLE" . "test") ("SHELF" . #<SHELF 1 - Histoire>))
+        (fiveam:is-true (not (equal (cdr (assoc "SHELF" params :test #'equal))
+                                    "1"))))
+      )
+  )
+
+;; Related field with NIL: delete the key from the parameters list.
+;; We also can (and should) cleanup the form input with cleanup-params-keywords.
+
+#+test-openbookstore
+(fiveam:test replace-related-objects/NIL
+  (with-app (:cosmo-admin-demo)
+    (let ((params (replace-related-objects 'cosmo-admin-demo::book '(("TITLE" . "test") ("SHELF" . NIL)))))
+      (fiveam:is-true (print params))
+      (fiveam:is-false (assoc "SHELF" params :test #'equal))
+      )
+    )
+  )
+
+;; Related field with no value (blank string): delete the key from the parameters list.
+#+test-openbookstore
+(fiveam:test replace-related-objects/blank
+  (with-app (:cosmo-admin-demo)
+    (let ((params (replace-related-objects 'cosmo-admin-demo::book '(("TITLE" . "test")
+                                                                     ("SHELF" . "")))))
+      (fiveam:is-true (not (access (print params) "SHELF"))))
+    )
   )
 
 #+test-openbookstore
@@ -707,6 +743,15 @@ ok!
                                                                    ("SHELF" . "")))))
     (assert (not (access (print params) "SHELF"))))
   )
+
+#+test-openbookstore
+(fiveam:run! 'test-forms)
+
+(defun tests-forms ()
+  #-5am
+  (print "plz load fiveam.")
+  #+5am
+  (fiveam:run! 'test-forms))
 
 (defun merge-fields-and-params (fields params-alist)
   (loop for field in fields
