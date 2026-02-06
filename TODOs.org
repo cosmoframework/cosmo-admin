@@ -36,6 +36,10 @@ Create:
         - [X] make tags show on the view page of a book: have
           =collect-fields-values= return a list of strings, specialize
           =render-slot= for the demo.
+        - [ ] <2026-01-27> regression(or not?): create a new book and select
+          existing tags. The tags are not linked to the book. We can't
+          also create a new tag on the fly. It works when editing an
+          existing record.
         - [ ] make the endpoint generic
       - Mito doesn't help much with many-to-manys
         - but we can create a function by the same name of the slot
