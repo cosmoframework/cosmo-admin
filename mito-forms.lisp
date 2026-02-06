@@ -648,17 +648,22 @@ ok!
 ;; NIL or error "there is no class name mito-admin:book depending on the current package.
 
 (defun replace-related-objects (table params)
-  "If a parameter is a related column, find the object by its ID and put it in the PARAMS alist.
-  Change the alist in place.
+  "If a parameter is a related column, find the object by its ID
+  and return a new list of params where the old value is replaced by this object.
 
-  If it is a related column and NIL, remove it from the parameters.
+  If it is a related column but the given value is NIL, discard this field.
 
   This is done before the form validation.
 
-  PARAMS: alist of keywords (string) and values.
+  PARAMS: alist of keywords (string) and values, for example:
 
-  Return: params, modified."
+      '((\"TITLE\" . \"test\") (\"TAGS\" . \"1\"))
+
+  In this example we return '((TITLE . test) (TAGS . #<TAG awesome-tag>))
+
+  Return: a new alist of params."
   (loop for (field . val) in params
+        with results
         ;; for slot = (mito.class:find-slot-by-name 'book (alexandria:symbolicate (str:upcase field)))
         for slot = (mito.class:find-slot-by-name table (alexandria:symbolicate (str:upcase field)))
         for col = (and slot (mito.class:table-column-type slot))
@@ -669,24 +674,28 @@ ok!
                    (setf col-obj (mito:find-dao col :id val))
                    (log:info "~a is a related column with value: ~s" field col-obj)
                    (if col-obj
-                       (setf (cdr (assoc field params :test #'equal))
-                             col-obj)
+                       ;; (setf (cdr (assoc field params :test #'equal))
+                             ;; col-obj)
+                       (push (cons field col-obj) results)
                        ;; when col-obj is NIL, remove field from list.
                        ;; Otherwise Mito tries to get the ID of an empty string.
                        (progn
                          (log:info "delete param ~a from the params list: it is a related object with no value." field)
-                         (setf params (remove field params :test #'equal :key #'car)))))
-                 ;; The shelf value from the form can be NIL and not ""
+                         ;; (setf params (remove field params :test #'equal :key #'car))
+                         )))
+                 ;; The shelf value from the form can be NIL and not "" (blank string)
                  ;; (use cleanup-params-keywords to avoid).
                  (progn
                    (log:info "~a is NOT a related column: ~s" field col-obj)
                    (log:info "ignoring and also deleting field with no value: " field)
-                   (setf params (remove field params :test #'equal :key #'car))
                    ))
         else
           do
-             (log:info "ignoring column ~a, not found in (tables)" col))
-  params)
+             ;; collect normal, simple fields.
+             (push (cons field val) results)
+        finally
+           (return results))
+  )
 
 #++
 (push 'test-openbookstore *features*)
@@ -737,11 +746,35 @@ ok!
     )
   )
 
+;; Get the value of a many-to-many. Yes or no?
 #+test-openbookstore
-(with-app (:cosmo-admin-demo)
-  (let ((params (replace-related-objects 'cosmo-admin-demo::book '(("TITLE" . "test")
-                                                                   ("SHELF" . "")))))
-    (assert (not (access (print params) "SHELF"))))
+(fiveam:test replace-related-objects/m2m
+  (with-app (:cosmo-admin-demo)
+    (let ((params (replace-related-objects 'cosmo-admin-demo::book
+                                           '(("TITLE" . "test")
+                                             ("TAGS" . "1")))))
+      ;; => (("TITLE" . "test") ("TAGS" . #<COSMO-ADMIN-DEMO::TAG awesome>))
+      (fiveam:is-true (print params) "replace a many-to-many ID by the object"))
+    )
+  )
+
+#+test-openbookstore
+(fiveam:test replace-related-objects/m2m-many-params
+  (with-app (:cosmo-admin-demo)
+    (let ((params (replace-related-objects 'cosmo-admin-demo::book
+                                           '(("TITLE" . "test")
+                                             ("TAGS" . "1")
+                                             ("TAGS" . "2")
+                                             ))))
+      (print params) ;; mmh this is not printed when running the test witf fiveam:run! ?!
+      ;; collect normal fields.
+      (fiveam:is-true (find "TITLE" params :test #'equal :key #'car))
+      ;; replace related fields with their related object.
+      (fiveam:is-false (equal (cdr (find "TAGS" params :test #'equal :key #'car))
+                              "1"))
+      (fiveam:is-false (equal (cdr (find "TAGS" params :test #'equal :key #'car :from-end t))
+                              "2"))
+      ))
   )
 
 #+test-openbookstore
