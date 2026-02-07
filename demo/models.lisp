@@ -18,8 +18,10 @@
   (:unique-keys name))
 
 (defun create-base-shelves ()
-  (dolist (name (list "programming" "histoire"))
-    (mito:create-dao 'shelf :name name)))
+  (let ((shelves (list "programming" "histoire")))
+    (dolist (name shelves)
+      (mito:create-dao 'shelf :name name))
+    shelves))
 
 (defmethod print-object ((obj shelf) stream)
   (print-unreadable-object (obj stream :type t :identity t)
@@ -57,8 +59,10 @@
   (:unique-keys name))
 
 (defun create-base-tags ()
-  (dolist (name (list "awesome" "must-read" "tag-from-ui"))
-    (mito:create-dao 'tag :name name)))
+  (let ((tags (list "awesome" "must-read" "tag-from-ui")))
+    (dolist (name tags)
+      (mito:create-dao 'tag :name name))
+    tags))
 
 (defmethod print-object ((obj tag) stream)
   (print-unreadable-object (obj stream :type t :identity t)
@@ -113,6 +117,9 @@ Error while parsing arguments to DESTRUCTURING-BIND:
 ;;             ;; book and tag accessors are not defined, so unbound.
 ;;             (slot-value obj 'tag-id))))
 
+(defclass book-tags ()
+  ()
+  (:metaclass mito:dao-table-class)) ;; fix loading order? <2026-01-27>
 
 (defclass book ()
   ((title
@@ -138,8 +145,11 @@ Error while parsing arguments to DESTRUCTURING-BIND:
     ;;
     ;; :accessor tags  ;; no need of this accessor. Define a tags function later.
     :initform nil
-    ;; :col-type (or :null book-tags)  ;; loading order: book-tags isn't defined. Not needed either.
-    :col-type (or :null)
+    :col-type (or :null book-tags)  ;; loading order: book-tags isn't defined.
+    ;; We mention book-tags for introspection, to find out that this is a related column.
+    ;; Should we rather ditch the col-type and use another bindings/parameter
+    ;; to specify many-to-many relations?
+
     :documentation "A book can have many tags, aka categories. Don't use accessors to access tags, it isn't populated by Mito.")
 
    (cover-url
@@ -356,6 +366,7 @@ Error while parsing arguments to DESTRUCTURING-BIND:
 
 ;; API endpoint.
 
+;;TODO: make this generic for other models.
 (easy-routes:defroute api/tags/POST ("/api/tags/" :method :POST) ()
   "Update the book TAGS with the ones given in the request body.
 

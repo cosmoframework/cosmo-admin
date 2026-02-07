@@ -402,7 +402,7 @@ but not (or null shelf) ?
 (defun collect-slot-inputs (form fields &key record values)
   "Return an alist of field names and their values.
 
-  Probably called from save-record.
+  Called from save-record.
 
   Example: ((:name :TITLE :html <html>) (:name :SHELF :html <html>))
 
@@ -562,7 +562,9 @@ ok!
        collect (cons (alexandria:make-keyword field) val)))
 
 (defun params-keywords (params)
+  "Return the same alist of form parameters, but turn the key as a keyword, not a string."
   (params-keywords-alist (params-symbols-alist params)))
+
 #+(or)
 (params-keywords '(("TITLE" . "test")))
 ;; ((:TITLE . "test"))
@@ -647,6 +649,34 @@ ok!
 (field-is-related-column 'book 'title)
 ;; NIL or error "there is no class name mito-admin:book depending on the current package.
 
+#+test-cosmo-admin-demo
+(let ((*package* (find-package 'cosmo-admin-demo)))
+  (assert (equal
+           'COSMO-ADMIN-DEMO::BOOK-TAGS
+           (mito-admin::field-is-related-column 'cosmo-admin-demo::book 'cosmo-admin-demo::tags))))
+
+;;;
+;;; (very draft-y) Define many-to-many relations:
+;;; one :model (db model) :has-many (db model) :through (intermediate table, db model)
+;;;
+(defparameter *m2m-relations* (list))
+
+
+(defun check-m2m-relation (col)
+  (find col *m2m-relations*
+        :key (lambda (plist)
+               (getf plist :through))))
+
+(defun get-m2m-target-col (plist)
+  (getf plist :has-many))
+
+(defun get-m2m-target-by-val (col val &key (key :id))
+  (let ((intermediate-table (check-m2m-relation col)))
+    (when intermediate-table
+      (let ((target-col (get-m2m-target-col intermediate-table)))
+        (when target-col
+          (mito:find-dao target-col key val))))))
+
 (defun replace-related-objects (table params)
   "If a parameter is a related column, find the object by its ID
   and return a new list of params where the old value is replaced by this object.
@@ -672,22 +702,24 @@ ok!
           do (if val
                  (progn
                    (setf col-obj (mito:find-dao col :id val))
-                   (log:info "~a is a related column with value: ~s" field col-obj)
-                   (if col-obj
-                       ;; (setf (cdr (assoc field params :test #'equal))
-                             ;; col-obj)
-                       (push (cons field col-obj) results)
-                       ;; when col-obj is NIL, remove field from list.
-                       ;; Otherwise Mito tries to get the ID of an empty string.
-                       (progn
-                         (log:info "delete param ~a from the params list: it is a related object with no value." field)
-                         ;; (setf params (remove field params :test #'equal :key #'car))
-                         )))
+
+                   ;; For m2m, here col is properly book-tags,
+                   ;; but find-dao should search on tag.
+                   ;; We need to better define the m2m relation somewhere.
+                   (unless col-obj
+                     (when (check-m2m-relation col)
+                       ;; (log:debug "  -- a m2m relation? We query the target column…")
+                       (setf col-obj (get-m2m-target-by-val col val :key :id))))
+
+                   (log:debug "~a is a related column with raw val ~a and db value: ~s" field val col-obj)
+                   (when col-obj
+                     (push (cons field col-obj) results))
+                   )
                  ;; The shelf value from the form can be NIL and not "" (blank string)
                  ;; (use cleanup-params-keywords to avoid).
                  (progn
-                   (log:info "~a is NOT a related column: ~s" field col-obj)
-                   (log:info "ignoring and also deleting field with no value: " field)
+                   ;; (log:info "~a is NOT a related column: ~s" field col-obj)
+                   ;; (log:info "ignoring and also deleting field with no value: " field)
                    ))
         else
           do
@@ -827,6 +859,8 @@ ok!
            (model (slot-value form 'model))
            (errors nil))
 
+      ;; (log:debug "inputs? " inputs)
+
       ;; On error, preserve the current user inputs.
       ;; XXX: ensure user inputs are not lost.
       ;; So far:
@@ -903,10 +937,12 @@ ok!
 
            ;; produce:
            ;; (MAKE-INSTANCE 'BOOK :TITLE "new title")
+           ;; many-to-many fields are saved below, when the instance is saved in DB.
            (setf record
                  (apply #'make-instance model
                         (alexandria:flatten
                          (cleanup-params-keywords keywords))))
+
            ))
         ;; Update
         (t
@@ -943,7 +979,22 @@ ok!
                 ;; save (update)
                 (mito:save-dao record)
                 ;; create new.
-                (mito:insert-dao record))))
+                ;; This can fail for SQL reasons.
+                (mito:insert-dao record))
+
+
+            ;; Here, once the record has an ID,
+            ;; populate all many-to-many relations.
+            ;; TODO: make generic.
+            (loop for (key . val) in keywords
+                  if (equal :tags key)
+                    do
+                       (format t " !!!!! we create the m2m relation with ~a and ~a~&" record val)
+                       (uiop:symbol-call 'cosmo-admin-demo 'get-or-create-book-tag record val))
+
+
+
+            ))
       (when errors
         (return-from save-record
           (dict
@@ -1040,7 +1091,7 @@ Works:
    many-to-many records are NOT saved and simply ignored,
    if their symbol naming the form field is like 'field[]', with '[]',
    like it happens with book tags that are handled and saved on the fly
-   with the select2 widget.")
+   with the select2 widget, where the form name may be tags[].")
   (:method (record params)
     (loop for (key . val) in params
           unless (equal "ID" key)       ;; just in case.

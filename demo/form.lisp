@@ -113,3 +113,11 @@
 
 #++
 (setf fiveam:*run-test-when-defined* t)
+
+;;;
+;;; many-to-many relations.
+;;;
+(defun define-book-tags-m2m ()
+  (push (list :model 'cosmo-admin-demo::book :has-many 'cosmo-admin-demo::tag :through 'cosmo-admin-demo::book-tags) mito-admin::*m2m-relations*))
+
+(define-book-tags-m2m)

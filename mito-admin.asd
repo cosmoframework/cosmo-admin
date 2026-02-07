@@ -59,3 +59,9 @@
                (:file "mito-validation")
                (:file "mito-forms")
                ))
+
+(defsystem "mito-admin/tests"
+  :depends-on (
+               :mito-admin
+               :fiveam)
+  )
