@@ -659,7 +659,34 @@ ok!
 ;;; (very draft-y) Define many-to-many relations:
 ;;; one :model (db model) :has-many (db model) :through (intermediate table, db model)
 ;;;
-(defparameter *m2m-relations* (list))
+(defvar *m2m-relations* (list)
+  "A list of plists to define the many-to-many relationships in the app. ")
+
+(defun register-m2m (&key model has-many through constructor)
+  "Register a many-to-many relation.
+
+  One :model (db model, fully-qualified symbol)
+  :has-many (db model, fully-qualified symbol)
+  :through (intermediate table, db model, fully-qualified symbol)
+
+  We'll save the records by calling :constructor, a function that accepts 2 arguments: the model object and a many-to-many object.
+   This function is saved as many times as needed for each related object.
+
+  Example function:
+
+ (defun get-or-create-book-tag (book tag)
+  (let ((res (mito:find-dao 'book-tags :book book :tag tag)))
+    (if res
+        res
+        (mito:create-dao 'book-tags :book book :tag tag))))
+  "
+  (when (some #'null (list model has-many through constructor))
+    (error "Please define all key arguments for the m2m relation."))
+  (push (list :model model
+              :has-many has-many
+              :through through
+              :constructor constructor)
+         *m2m-relations*))
 
 
 (defun check-m2m-relation (col)
@@ -670,12 +697,21 @@ ok!
   Example:
     (check-m2m-relation 'cosmo-admin-demo::book-tags)
   "
+  (unless *m2m-relations*
+    (error "No many-to-many relatioship was defined in *m2m-relations*. Please use the function REGISTER-M2M to do so."))
   (find col *m2m-relations*
         :key (lambda (plist)
                (getf plist :through))))
 
-(defun get-m2m-target-col (plist)
+(defun m2m-has-many (plist)
+  "Simple wrapper to get the :has-many symbol from the plist."
   (getf plist :has-many))
+
+(defun get-m2m-constructor (col)
+  "col: symbol. Find the m2m definition and return the :constructor function."
+  (let ((plist (check-m2m-relation col)))
+    (when plist
+      (getf plist :constructor))))
 
 (defun get-m2m-target-by-val (col val &key (key :id))
   "Query the DB to get the m2m value.
@@ -692,7 +728,7 @@ ok!
   "
   (let ((intermediate-table (check-m2m-relation col)))
     (when intermediate-table
-      (let ((target-col (get-m2m-target-col intermediate-table)))
+      (let ((target-col (m2m-has-many intermediate-table)))
         (when target-col
           (let ((res (mito:find-dao target-col key val)))
             (unless res
@@ -725,15 +761,10 @@ ok!
                  (progn
                    (setf col-obj (mito:find-dao col :id val))
 
-                   ;; For m2m, here col is properly book-tags,
-                   ;; but find-dao should search on tag.
-                   ;; We need to better define the m2m relation somewhere.
-                   (unless col-obj
-                     (when (check-m2m-relation col)
-                       ;; (log:debug "  -- a m2m relation? We query the target column…")
-                       (setf col-obj (get-m2m-target-by-val col val :key :id))))
+                   ;; This won't find many-to-many columns such as book-tags,
+                   ;; we handle them in a second step, see find-m2m-fields.
 
-                   (log:debug "~a is a related column with raw val ~a and db value: ~s" field val col-obj)
+                   (log:debug "~s is a simple related column (no m2m check here) with raw val ~a and db value: ~s" field val col-obj)
                    (when col-obj
                      (push (cons field col-obj) results))
                    )
@@ -750,6 +781,37 @@ ok!
         finally
            (return results))
   )
+
+(defun find-m2m-fields (table params)
+  "For each param that is a many-to-many relationship of this table,
+  return: a list of lists of 3 elements: the final model name (string), the related m2m record, the constructor function.
+
+  table: fully-qualified model symbol
+  params: alist of field (string) and value (string)
+
+  Example:
+
+  (with-app (:cosmo-admin-demo)
+    (find-m2m-fields 'cosmo-admin-demo::book
+                                '((\"TITLE\" . \"test\")
+                                  (\"TAGS\" . \"3\"))))
+
+   =>
+
+  ((\"TAGS\" . #<COSMO-ADMIN-DEMO::TAG awesome {1205824533}> #<FUNCTION COSMO-ADMIN-DEMO::GET-OR-CREATE-BOOK-TAG>))
+
+  "
+  ;; NB: when trying out on the REPL, don't forget (with-app (:cosmo-admin-demo) …)
+  ;; or the right in-package ;)
+  (loop for (field . val) in params
+        for slot = (mito.class:find-slot-by-name table (alexandria:symbolicate (str:upcase field)))
+        for col = (and slot (mito.class:table-column-type slot))
+        for col-obj = (get-m2m-target-by-val col val :key :id)
+        for constructor = (get-m2m-constructor col)
+        if (and (find col (tables))
+                col-obj)
+          collect (list field col-obj constructor)))
+
 
 #++
 (push 'test-openbookstore *features*)
@@ -832,6 +894,27 @@ ok!
   )
 
 #+test-openbookstore
+(fiveam:test find-m2m-params
+  (with-app (:cosmo-admin-demo)
+    (let ((m2ms (find-m2m-fields 'cosmo-admin-demo::book
+                                   '(("TITLE" . "test")
+                                     ("TAGS" . "1")
+                                     ("TAGS" . "3")
+                                     ))))
+      (print m2ms) ;;
+      ;; collect only m2m fields.
+      (fiveam:is-false (find "TITLE" m2ms :test #'equal :key #'car))
+      ;; watch out, the test doesn't run in a test DB,
+      ;; so depending on the TAG indexes… this might not find a tag of ID 1 or 3.
+      (fiveam:is-true (find "TAGS" m2ms :test #'equal :key #'car))
+      (fiveam:is (equal 3
+                        (length (first m2ms)))
+                 "The m2m list should contain 3 arguments, with a constructor function.")
+      )))
+
+
+;; Run all fiveam tests.
+#+test-openbookstore
 (fiveam:run! 'test-forms)
 
 (defun tests-forms ()
@@ -857,7 +940,7 @@ ok!
     Return a hash-table to tell the route what to do: render a template or redirect.")
   (:method (table &key params record csrf-token &allow-other-keys)
 
-    (log:info params)
+    (log:info "raw form params: " params)
     ;; We always add the hidden csrf-token input field in the create/edit forms.
     (setf csrf-token (access params "csrf-token"))
     ;; Remove our token from the parameters, so they contain only object fields.
@@ -867,13 +950,12 @@ ok!
     ;; and replace the value by the real object.
     ;; Must happen before trying to update a record, to not set a related column to
     ;; bad values such as "".
-    (setf params (replace-related-objects table params))
-    (log:info "params with relations: ~a" params)
 
     (let* ((form (make-form table))
            (fields (form-fields form))
-           (keywords (params-keywords params))
-           (params-symbols-alist (params-symbols-alist params))
+           (direct-params (replace-related-objects table params))
+           (keywords (params-keywords direct-params))
+           (params-symbols-alist (params-symbols-alist direct-params))
            (inputs (collect-slot-inputs form fields :values params-symbols-alist))
            ;; help preserve order? nope.
            (fields/values (merge-fields-and-params fields params-symbols-alist))
@@ -882,6 +964,7 @@ ok!
            (errors nil))
 
       ;; (log:debug "inputs? " inputs)
+      (log:info "params with direct relations (no m2m fields): ~a" direct-params)
 
       ;; On error, preserve the current user inputs.
       ;; XXX: ensure user inputs are not lost.
@@ -1007,16 +1090,15 @@ ok!
 
             ;; Here, once the record has an ID,
             ;; populate all many-to-many relations.
-            ;; TODO: make generic.
-            (loop for (key . val) in keywords
-                  if (equal :tags key)
-                    do
-                       (format t " !!!!! we create the m2m relation with ~a and ~a~&" record val)
-                       (uiop:symbol-call 'cosmo-admin-demo 'get-or-create-book-tag record val))
+            (let ((m2ms (find-m2m-fields table params)))
+              (log:debug " !!!!! we create the m2m relation with ~s~&" m2ms)
+              (loop for m2m in m2ms
+                    for val = (second m2m)
+                    for constructor = (third m2m)
+                  do
+                     (funcall constructor record val))
+              )))
 
-
-
-            ))
       (when errors
         (return-from save-record
           (dict

@@ -33,6 +33,9 @@
 ;; Dev helpers
 ;;;;;;;;;;;;;;;
 (defun set-devel-profile ()
-  "Get the interactive debugger when an error occurs."
+  "Get the interactive debugger when an server error occurs.
+  Run tests when defined."
   (log:config :debug)
+  #+5am
+  (setf fiveam:*run-test-when-defined* t)
   (setf hunchentoot:*catch-errors-p* nil))

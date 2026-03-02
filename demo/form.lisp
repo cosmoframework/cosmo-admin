@@ -117,7 +117,5 @@
 ;;;
 ;;; many-to-many relations.
 ;;;
-(defun define-book-tags-m2m ()
-  (push (list :model 'cosmo-admin-demo::book :has-many 'cosmo-admin-demo::tag :through 'cosmo-admin-demo::book-tags) mito-admin::*m2m-relations*))
-
-(define-book-tags-m2m)
+(register-m2m :model 'cosmo-admin-demo::book :has-many 'cosmo-admin-demo::tag :through 'cosmo-admin-demo::book-tags
+              :constructor #'get-or-create-book-tag)

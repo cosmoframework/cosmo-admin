@@ -18,7 +18,8 @@
            #:define-forms
            #:define-form
            #:form
-           #:render-app-template))
+           #:render-app-template
+           #:register-m2m))
 
 (in-package :mito-admin)
 
