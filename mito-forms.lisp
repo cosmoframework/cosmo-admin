@@ -663,6 +663,13 @@ ok!
 
 
 (defun check-m2m-relation (col)
+  "Is this column a m2m? Return a plist containing :model :has-many and :through.
+
+  col: fully-qualified symbol of a column name, referring to the intermediate table.
+
+  Example:
+    (check-m2m-relation 'cosmo-admin-demo::book-tags)
+  "
   (find col *m2m-relations*
         :key (lambda (plist)
                (getf plist :through))))
@@ -671,11 +678,26 @@ ok!
   (getf plist :has-many))
 
 (defun get-m2m-target-by-val (col val &key (key :id))
+  "Query the DB to get the m2m value.
+
+  From COL that refers to the BOOK-TAGS table (from the model definition), return a TAG object.
+
+  col: fully-qualified symbol of a column name, referring to the intermediate table.
+     Ex: a book tag column refers to the book-tags table.
+  val: value from the web form
+  key (default: :id): the key by which use mito:find-dao col val :id val)
+
+  Example:
+    (get-m2m-target-by-val 'cosmo-admin-demo::book-tags 3)
+  "
   (let ((intermediate-table (check-m2m-relation col)))
     (when intermediate-table
       (let ((target-col (get-m2m-target-col intermediate-table)))
         (when target-col
-          (mito:find-dao target-col key val))))))
+          (let ((res (mito:find-dao target-col key val)))
+            (unless res
+              (log:debug "getting the m2m value: find-dao ~s ~s ~s found no record" target-col key val))
+            res))))))
 
 (defun replace-related-objects (table params)
   "If a parameter is a related column, find the object by its ID
