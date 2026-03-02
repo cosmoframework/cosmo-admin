@@ -73,7 +73,10 @@
   =
   (class-direct-slot-names 'book)"
   (when (null class)
-    (error "this form's model class is not defined. You probably need to create a form with :model 'table.~&~&
+    (error "This form's base model is unknown. You need to create a form with a :model key argument.
+
+   Example:
+
    (make-instance 'book-form :model 'book)"))
   (let ((class (if (symbolp class)
                    (find-class class)

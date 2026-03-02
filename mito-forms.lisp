@@ -500,6 +500,7 @@ but not (or null shelf) ?
                               :csrf-token (hunchentools:session-csrf-token)
                               :form form
                               :target (form-target form)
+                              :cancel-url (table-target form)
                               :fields fields
                               :inputs inputs
                               :table table
@@ -1181,6 +1182,7 @@ Works:
                               :csrf-token (hunchentools:session-csrf-token)
                               :form form
                               :target (edit-form-target form id)
+                              :cancel-url (view-record-target form id)
                               :fields fields
                               :inputs inputs
                               :table table
