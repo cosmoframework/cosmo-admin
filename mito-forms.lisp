@@ -84,7 +84,7 @@ but not (or null shelf) ?
     :initform nil
     :documentation "List of field names to exclude. Better use the `exclude-fields' method.")
    (search-fields
-    :initargs :search-fields
+    :initarg :search-fields
     :initform '(title name)
     :accessor search-fields
     :documentation "List of fields to query when searching for records. Defaults to 'title and 'name, two often used field names. Overwrite them with the `search-fields' method.")
@@ -105,7 +105,7 @@ but not (or null shelf) ?
       Allows a :table and a :id placeholder. Use with `edit-form-target'.")
 
    (validators
-    :initargs :validators
+    :initarg :validators
     :accessor validators
     :documentation "Hash-table: key (field symbol) to a validator function."))
 
