@@ -19,7 +19,8 @@
            #:define-form
            #:form
            #:render-app-template
-           #:register-m2m))
+           #:register-m2m
+           #:find-m2m-by-table-and-slot-names))
 
 (in-package :mito-admin)
 

@@ -663,7 +663,9 @@ ok!
 (defvar *m2m-relations* (list)
   "A list of plists to define the many-to-many relationships in the app. ")
 
-(defun register-m2m (&key model has-many through constructor)
+(defun register-m2m (&key model has-many through constructor
+                       ;; for the select2 widget and the API
+                       table-name slot-name updator)
   "Register a many-to-many relation.
 
   One :model (db model, fully-qualified symbol)
@@ -683,10 +685,15 @@ ok!
   "
   (when (some #'null (list model has-many through constructor))
     (error "Please define all key arguments for the m2m relation."))
+  (when (some #'null (list table-name slot-name updator))
+    (warn "We register the many-to-many relation, but since :table-name, :slot-name or :updator are not given the select2 widget won't be able to update the model's relations."))
   (push (list :model model
               :has-many has-many
               :through through
-              :constructor constructor)
+              :constructor constructor
+              :table-name table-name
+              :slot-name slot-name
+              :updator updator)
          *m2m-relations*))
 
 
@@ -735,6 +742,17 @@ ok!
             (unless res
               (log:debug "getting the m2m value: find-dao ~s ~s ~s found no record" target-col key val))
             res))))))
+
+(defun find-m2m-by-table-and-slot-names (table-name slot-name)
+  "table-name and slot-name: strings.
+
+  Return: the m2m plist with all its keys. We should have the :updator function.
+
+  Used For the calls to the select2 API."
+  (loop for m2m in *m2m-relations*
+        when (and (equalp table-name (getf m2m :table-name))
+                  (equalp slot-name (getf m2m :slot-name)))
+          return m2m))
 
 (defun replace-related-objects (table params)
   "If a parameter is a related column, find the object by its ID
@@ -938,7 +956,9 @@ ok!
 (defgeneric save-record (table &key params record &allow-other-keys)
   (:documentation "Process POST paramaters, create or edit a new record or return a form with errors.
 
-    Return a hash-table to tell the route what to do: render a template or redirect.")
+    Return a hash-table to tell the route what to do: render a template or redirect.
+
+    note: this route doesn't remove relations of a many-to-many. This is currently done on-the-fly when editing a record, with the select2 widget, that calls its API route for the update of the relations.")
   (:method (table &key params record csrf-token &allow-other-keys)
 
     (log:info "raw form params: " params)
@@ -1177,7 +1197,7 @@ Works:
            (fields (form-fields form))
            (record (mito:find-dao table :id id))
            (inputs (collect-slot-inputs form fields :record record)))
-      (log:info form (form-target form))
+      ;; (log:info form (form-target form))
       (render-app-template *template-admin-create-record* nil
                               :csrf-token (hunchentools:session-csrf-token)
                               :form form

@@ -46,9 +46,9 @@ Create:
           - [ ] big cleanup
           - no, we can't create a new tag on the fly on a new book
             form, and not the goal. We'd need sub-forms.
-        - [-] make the endpoint generic
+        - [X] make the endpoint generic
           - [X] record m2m relations with a :constructor function
-          - [ ] make the /api/tags/ route generic for other models
+          - [X] make the /api/tags/ route generic for other models
       - Mito doesn't help much with many-to-manys
         - but we can create a function by the same name of the slot
           and call it to get values (tags slot, tags function to get a

@@ -118,4 +118,7 @@
 ;;; many-to-many relations.
 ;;;
 (register-m2m :model 'cosmo-admin-demo::book :has-many 'cosmo-admin-demo::tag :through 'cosmo-admin-demo::book-tags
-              :constructor #'get-or-create-book-tag)
+              :constructor #'get-or-create-book-tag
+              ;; for the select2 widget
+              :table-name "BOOK" :slot-name "TAGS"
+              :updator #'update-book-tags)
