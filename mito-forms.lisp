@@ -461,7 +461,9 @@ but not (or null shelf) ?
        (cond
          ((str:containsp ":table" edit-target)
           (str:replace-using (list ":table" (str:downcase model)
-                                   ":id" (string id))
+                                   ":id" (if (stringp id)
+                                             id
+                                             (princ-to-string id)))
                              edit-target))
          (t
           edit-target))))
