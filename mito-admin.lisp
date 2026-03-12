@@ -77,7 +77,19 @@
 
    Example:
 
-   (make-instance 'book-form :model 'book)"))
+   (make-instance 'book-form :model 'book)
+
+   Or use :default-initargs in your class definition:
+
+   (defclass book-form (mito-admin::form)
+     ()
+     (:default-initargs
+      :model 'book))
+
+   and now
+
+   (make-instance 'book-form)
+   "))
   (let ((class (if (symbolp class)
                    (find-class class)
                    class)))

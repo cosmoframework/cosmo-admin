@@ -7,8 +7,11 @@
 
 ;; We can define forms manually.
 ;; (we can override default slots, but we can also override them by redefining the accessor methods)
+
 (defclass book-form (mito-admin::form)
-  ((model :initform 'book)))
+  ()
+  (:default-initargs
+   :model 'book))
 
 ;; and we can use the DEFINE-FORMS macro:
 (mito-admin:define-forms '(shelf tag))
@@ -99,7 +102,7 @@
 
 #++
 (let ((record (mito:find-dao 'book))
-      (form (make-instance 'book-form :model 'book)))
+      (form (make-instance 'book-form :model)))
   (mito-admin::field-input form 'tags :record record))
 
 ;; output is: HTML with select options.
@@ -107,7 +110,7 @@
 #+test-cosmo-admin-demo
 (fiveam:def-test field-input-tag-select2 ()
     (let ((record (mito:find-dao 'book))
-          (form (make-instance 'book-form :model 'book)))
+          (form (make-instance 'book-form)))
       (let ((html (mito-admin::field-input form 'tags :record record)))
         (fiveam:is (str:containsp "tag1" html)))))
 

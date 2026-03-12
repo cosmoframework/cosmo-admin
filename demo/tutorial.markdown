@@ -13,7 +13,12 @@ Create a form and specify the `model` slot:
 
 ```lisp
 (defclass book-form (mito-admin::form)
-  ((model :initform 'book)))
+  ()
+  (:default-initargs
+   :model 'book))
+
+;; or, we can use the DEFINE-FORMS macro:
+(mito-admin:define-forms '(shelf tag))
 ```
 
 A form defines:
@@ -23,7 +28,7 @@ A form defines:
 - a list of fields to exclude
 - a list of fields to use when searching for records, when the user uses the search field on the page listing records. Defaults to the `title` or `name` slots if they exist in the model.
 - a list of validators, for each input field, to validate the creation and edit of records.
-- the URL mapping. Defaults to `"/admin/:table/]"`
+- the URL mapping. Defaults to `"/admin/:table/"`
 
 ## List records
 
@@ -123,13 +128,24 @@ You specialize the method on a class slot.
   (:documentation "A book can have many tags (categories).")
   (:unique-keys name))
 
+(defclass book-tags ()
+  ()
+  (:metaclass mito:dao-table-class)) ;; fix loading order?
+
 (deftable book ()
   ((title
     :accessor title
     :col-type (:varchar 128)))
    (tags
-    :accessor tags
+    ;; :accessor tags ;; optional, since we'll use another function to access tags.
     :col-type (or :null book-tags)))
+
+(defclass book-tags ()
+  ((book :col-type book
+         :accessor book)
+   (tag :col-type tag
+        :accessor tag))
+  (:metaclass mito:dao-table-class))
 ```
 
 To render the `book` table, you can specialize on the `title` field
