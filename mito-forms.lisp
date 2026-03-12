@@ -141,7 +141,9 @@ but not (or null shelf) ?
 ;; TODO: totally automate the creation of forms for all tables.
 (defmacro define-form (table)
   `(defclass ,(alexandria:symbolicate table "-FORM") (mito-admin::form)
-     ()))
+     ()
+     (:default-initargs
+      :model ',table)))
 
 (defmacro define-forms (tables)
   ;; Create classes with function calls?

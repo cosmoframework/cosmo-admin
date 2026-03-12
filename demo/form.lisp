@@ -15,10 +15,11 @@
 
 ;; and we can use the DEFINE-FORMS macro:
 (mito-admin:define-forms '(shelf tag))
+;; This creates a SHELF-FORM and a TAG-FORM class, with their :model slot set to SHELF or TAG.
 
-;; Later on, create an instance of the form with
-;; (make-instance 'shelf-form :model 'shelf)
-
+;; Later on, create an instance of the form:
+;; (make-instance 'book-form)
+;; (make-instance 'shelf-form)
 
 ;; We can exclude fields at the form definition or later on, with this generic function.
 
