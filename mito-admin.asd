@@ -56,6 +56,7 @@
                (:file "mito-admin-records")
                (:file "mito-admin")
                (:file "mito-admin-routes")
+               (:file "mito-admin-api")
                (:file "mito-validation")
                (:file "mito-forms")
                ))
