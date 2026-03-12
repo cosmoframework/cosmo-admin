@@ -211,7 +211,7 @@ Error while parsing arguments to DESTRUCTURING-BIND:
       book)))
 
 (defmethod tags (obj)
-  ;; null case
+  "null case."
   nil)
 
 (defmethod tags ((obj book))
@@ -245,16 +245,28 @@ Error while parsing arguments to DESTRUCTURING-BIND:
       (log:debug "deleting tag in book: ~a" tag)
       (mito:delete-dao obj))))
 
-(defun get-or-create-tag (id/name)
-  "id/name (number or string) references either a tag ID or a new TAG name, to create."
-  (let ((id (if (numberp id/name)
-                id/name
-                (ignore-errors
-                 (parse-integer id/name)))))
-    (if (numberp id)
-        (mito:find-dao 'tag :id id)
+(defun create-tag (name)
+  "Create a new TAG with this name and return it.
+
+  If the name already exists, this will error out with an SQLITE:SQLITE-CONSTRAINT-ERROR condition."
+  ;; Shall we catch the error?
+   (mito:create-dao 'tag :name name))
+
+(defmethod get-or-create-tag ((id number))
+  (mito:find-dao 'tag :id id))
+
+(defmethod get-or-create-tag ((id/name string))
+  (let ((id (ignore-errors
+             (parse-integer id/name))))
+    (if id
+        (get-or-create-tag id)
         (or (mito:find-dao 'tag :name id/name)
-            (mito:create-dao 'tag :name id/name)))))
+            (create-tag id/name)))))
+
+(defmethod get-or-create-tag ((tag tag))
+  (log:debug "lol")
+  tag)
+
 
 ;; ; from TAG names
 (defgeneric update-book-tags-from-names (book tag-names)
