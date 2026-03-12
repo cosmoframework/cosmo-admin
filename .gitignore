@@ -2,3 +2,6 @@
 /.ignore
 .qlot/
 .emacs*
+/_build/
+/env/
+/docs/build/
