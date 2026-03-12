@@ -26,11 +26,7 @@
 (defmethod mito-admin::exclude-fields (book-form)
   "Return a list of field names (symbols) to exclude from the creation form."
   '(title-ascii
-    ;; TODO: handle relations
-    ;; we need to exclude shelf, or we'll get an error on mito:insert-dao if the field is NIL.
-    ;; shelf
     shelf-id
-    ;; tags
     tags-id
     ))
 
@@ -46,10 +42,15 @@
 (defmethod mito-admin::input-fields ((form book-form))
   ;; Here we don't use another class to not bother with special :widget slots and a metaclass…
   (dict 'review (list :widget :textarea :validator #'mito-admin::validate-ok)
-        'date-publication (list :widget :datetime-local)))
+        ;; TODO: that's the goal: have a short way to define the widget, guess everything properly without writing the field-input method.
+        ;; 'tags (list :widget :select2)
+        ;; 'date-publication (list :widget :datetime-local)  ;; xxx: more input fields.
+        ;; and same with a many-to-many.
+  ))
 
 ;; We can override an input fields for a form & field name
 ;; by returning HTML.
+
 (defmethod mito-admin::field-input ((form book-form) (field (eql 'shelf)) &key record errors value)
   "We override how the book.shelf field is rendered for the form.
   We want a select."

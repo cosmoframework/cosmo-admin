@@ -59,6 +59,12 @@ Create:
     - [X] CSRF protection
       - in the create and edit forms.
   - [ ] form handling (cont)
+    - [ ] more input fields:
+      - [ ] date field
+      - [ ] select (such as shelf, currently rendered with a
+        field-input method. We'd like to have a shorter default.
+      - more?
+  - [ ] form handling (next)
     - [ ] subforms (create a new shelf in the card form)
     - [ ] client-side validation
 
