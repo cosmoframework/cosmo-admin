@@ -263,56 +263,15 @@ Error while parsing arguments to DESTRUCTURING-BIND:
         (or (mito:find-dao 'tag :name id/name)
             (create-tag id/name)))))
 
-(defmethod get-or-create-tag ((tag tag))
-  (log:debug "lol")
-  tag)
 
-
-;; ; from TAG names
-(defgeneric update-book-tags-from-names (book tag-names)
-  ;; XXX: we should surely update with IDs, not names. See select2 options.
-  (:documentation "Update a book's tags from a list of tag names. Create new TAGs if necessary.
+;; ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;; Update or create TAGS from IDs or new NAMES.
+;; ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+(defgeneric update-book-tags (book tags-ids-or-names)
+  (:documentation "Update a book's tags from a list of tag IDs, or create new TAGs from new names.
 
   BOOK: ID (integer) or book object
-  TAG-NAMES: strings. "))
-
-(defmethod update-book-tags-from-names ((pk string) names)
-  (update-book-tags-from-names (parse-integer pk) names))
-
-(defmethod update-book-tags-from-names ((pk integer) names)
-  (let ((book (mito:find-dao 'book :id pk)))
-    (when book
-      (update-book-tags-from-names book names))))
-
-(defmethod update-book-tags-from-names ((book book) (names vector))
-  (update-book-tags-from-names book (coerce names 'list)))
-
-(defmethod update-book-tags-from-names ((book book) (names list))
-  (assert book)
-  (let ((existing (tags book))
-        (tags (loop for name in names
-                    collect (get-or-create-tag name)))
-        to-delete)
-
-    ;; delete
-    (setf to-delete (set-difference existing tags :key #'mito:object-id))
-    (log:info to-delete)
-    (loop for tag in to-delete
-          do (delete-book-tag book tag))
-
-    ;; create
-    (loop for tag in tags
-          do (get-or-create-book-tag book tag))
-    tags))
-
-;; ;;;;;;;;;;;;;;;;;;;;;;
-;; from TAG IDs
-;; ;;;;;;;;;;;;;;;;;;;;;;
-(defgeneric update-book-tags (book tag-names)
-  (:documentation "Update a book's tags from a list of tag IDs. Create new TAGs if necessary.
-
-  BOOK: ID (integer) or book object
-  TAG-NAMES: ID (string or integer)."))
+  TAG-NAMES: ID or new NAME (integer or string)."))
 
 (defmethod update-book-tags ((pk string) names)
   (update-book-tags (parse-integer pk) names))
@@ -337,7 +296,6 @@ Error while parsing arguments to DESTRUCTURING-BIND:
 
     ;; delete
     ;; ;XXX: we get NIL in a list of tags from select2, why?
-    ;; (log:info existing tags to-delete)
     (setf to-delete (set-difference existing tags :key #'mito:object-id))
     (loop for tag in to-delete
           do (delete-book-tag book tag))
@@ -375,4 +333,3 @@ Error while parsing arguments to DESTRUCTURING-BIND:
     (mito:delete-dao book)
     (mito:delete-dao (mito:find-dao 'tag :name "test-tag2"))
     ))
-
