@@ -197,22 +197,16 @@ Error while parsing arguments to DESTRUCTURING-BIND:
     (with-accessors ((id mito:object-id) (title title) (shelf shelf)) book
       (format stream "id ~a - ~a SHELF: ~a" id title (if shelf (name shelf) "")))))
 
-
-#+not-necessary
-(defun find-book-with-tags (&rest query)
-  (let ((book (apply #'mito:find-dao (cons 'book query))))
-    (when book
-      ;; It isn't really necessary to setf the tags on the book.
-      ;; We can use a method.
-      (setf (tags book)
-            (mito:select-dao 'book-tags
-              (sxql:where (:= :book-id
-                              (mito:object-id book)))))
-      book)))
+;;;
+;;; TAGS access
+;;;
 
 (defmethod tags (obj)
   "null case."
   nil)
+
+;; The "tags" slot on a book is not set by Mito (inspect a book and see "unbound").
+;; But we simply define a method that gets a book tags. It's the same semantic for us.
 
 (defmethod tags ((obj book))
   "Return a list of tags (TAG objects) of this book."
