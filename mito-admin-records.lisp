@@ -15,14 +15,29 @@
       (log:debug "not inside a web request, cannot get parameter ~a" name)))
 
 (defgeneric render-record (table id)
-  (:documentation "Render a record of id ID from TABLE to HTML. This method renders a Djula template.")
+  (:documentation "Render a record of id ID from TABLE to HTML. This method renders a Djula template.
+
+  If 'debug' is an URL parameter, also display the raw fields and values. XXX: this should be behind a DEVEL flag)
+
+  Note for template authors: be aware that using Djula's dot notation to call a function on an object like this:
+
+   {{ book.print-record }}
+
+  requires to set djula:*template-package* (cl-user by default) to the package where the function belongs.
+  We don't mess with this for now and don't set djula:*template-package*.
+
+  To circuvent the potential issue, use a Djula filter:
+
+   {{ book | filter-calling-print-record }}
+
+  where the filter calls the appropriate function.
+  "
   (:method (table id)
-    ;; XXX: a little macro to abstract this.
+    ;; A little macro to abstract this?
     (let* ((form (make-form table))
            (record (mito:find-dao table :id id))
            (raw (print-instance-slots record :stream nil))
            ;; (fields (collect-slots-values record))
-           ;; Since we render an existing record, we also want to see dao-fields,
            ;; created-at and updated-at.
            (fields/values (collect-fields-values record (append (dao-fields form)
                                                                 (form-fields form))))
@@ -31,24 +46,20 @@
              (collect-rendered-fields-values record (append (dao-fields form)
                                                             (form-fields form)))))
 
-      ;; Arf… a discovered Djula thingy. To call a function/method on an object,
-      ;; like {{ record.print-record }}
-      ;; we need to set Djula's execute package. It uses cl-user by default.
-      ;; see https://github.com/mmontone/djula/issues/34
-      ;; Here we need the app package to call the print-record method on the object.
-      ;; For a book, this displays its title as the page header and page title.
-      (let ((djula:*template-package* *app-package*))
-        (djula:render-template* *admin-record* nil
-                                :raw raw
-                                ;; :fields fields
-                                :fields fields/values
-                                ;; :rendered-fields rendered-fields
-                                :rendered-fields rendered-fields/values
-                                :table table
-                                :tables (tables)
-                                :record record
-                                :debug (url-parameter "debug")
-                                ))
+      ;; Currently we don't use Djula's *template-package* but stay aware of it
+      ;; for dot notation like {{ book.print-record }} (prefer filters they are simpler).
+      (djula:render-template* *admin-record* nil
+                              ;; :fields fields
+                              :fields fields/values
+                              ;; :rendered-fields rendered-fields
+                              :rendered-fields rendered-fields/values
+                              :table table
+                              :tables (tables)
+                              :record record
+                              ;; debug
+                              :raw raw
+                              :debug (url-parameter "debug")
+                              )
       )))
 
 (defgeneric delete-record (table id &key params &allow-other-keys)
@@ -57,7 +68,7 @@
     Return a hash-table to tell the route what to do: render a template or redirect.")
   (:method (table id &key params &allow-other-keys)
     (declare (ignorable params))
-    (log:info table id)
+    ;; (log:info table id)
 
     (handler-case
         ;; (let ((record (mito:find-dao table id)))

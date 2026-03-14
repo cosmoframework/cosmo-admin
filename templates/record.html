@@ -18,10 +18,10 @@ mito-admin · {{ record.print-record }}
 <div class="columns">
   <div class="column is-four-fifths">
     <h4 class="title">
-      <!-- This method call works with djula:*djula-execute-package* -->
-      {{ record.print-record }}
-      <!-- A filter always works. -->
-      <!-- {{ record | print-record }} -->
+      <!-- This method call works only with djula:*djula-execute-package* -->
+      <!-- {{ record.print-record }} -->
+      <!-- A filter always works -->
+      {{ record | print-record }}
       <!-- Raw object view. -->
       <!-- {{ record }} -->
     </h4>
@@ -59,12 +59,6 @@ mito-admin · {{ record.print-record }}
 </div>
 
 
-{% if debug and raw %}
-<pre>
-{{ raw }}
-</pre>
-{% endif %}
-
 simple fields rendering (getting slot-value? result)
 
 <table class="table is-hoverable">
@@ -100,6 +94,12 @@ Rendered slots (getting render-slot values and safe html)
     {% endfor %}
   </tbody>
 </table>
+
+{% if debug and raw %}
+<pre>
+{{ raw }}
+</pre>
+{% endif %}
 
 
 {% endblock %}

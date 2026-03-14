@@ -6,23 +6,22 @@
 
 (in-package :mito-admin)
 
-(djula:def-filter :render-object-field (obj val)
-  (declare (ignorable obj val))
-  (format nil "hello"))
+;;; Djula filters
 
-;; XXX: this filter shouldn't be needed.
+;; This filter shouldn't be needed.
 ;; In Djula templates we should be able to call methods like:
 ;; {{ record.print-record }}
-;; but… doesn't work? => use *djula-execute-package*
+;; but… if it doesn't work => use *djula-execute-package*
+;; Djula also needs to know the current package in which to find the print-record to call…
+;; book.print-record is executed in the demo app but print-record is in the core admin.
+;;
 ;; This filter always works.
+;; (because print-record is in the right package)
 (djula:def-filter :print-record (obj)
   (print-record obj))
 
 (defmacro with-app ((&optional name) &body body)
-  "Run BODY under our app registered with REGISTER-APP.
-
-  In other words, set the current *package* to our app's, so than we can reference its table symbols.
-  Indeed, our default routes are defined under mito-admin, our DB classes under our project package, and 'MITO-ADMIN:BOOK is not the same as 'MY-APP::BOOK."
+  "Run BODY under our app registered with REGISTER-APP."
   ;; However, the Djula templates are rendered in mito-admin and not the demo,
   ;; so that it can access print-record and other methods… (see render-app-template).
   ;; Fix the mess?
