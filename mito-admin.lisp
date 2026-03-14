@@ -126,8 +126,7 @@
   (defmethod print-record ((obj shelf))
     (name obj))")
   (:method (o)
-    (let ((s (princ-to-string o)))
-      (clean-print-object s))))
+    (clean-print-object (princ-to-string o))))
 
 #+openbookstore
 (defmethod print-record ((o book))

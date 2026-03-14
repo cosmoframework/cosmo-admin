@@ -21,7 +21,8 @@
            #:render-app-template
            #:register-m2m
            #:find-m2m-by-table-and-slot-names
-           #:register-app))
+           #:register-app
+           #:clean-print-object))
 
 (in-package :mito-admin)
 

@@ -13,16 +13,17 @@
 ;;; Instead of seing the default #<OBJECT name>, we want to print the object's name, title etc.
 (defmethod mito-admin::print-record ((o book))
   (or (title o)
-      ;; and… just in case.
-      (princ-to-string o)))
+      ;; and… just in case, print-object as it is,
+      ;; (but remove the #< > of the lisp notation)
+      (clean-print-object (princ-to-string o))))
 
 (defmethod mito-admin::print-record ((o shelf))
   (or (name o)
-      (princ-to-string o)))
+      (clean-print-object (princ-to-string o))))
 
 (defmethod mito-admin::print-record ((o tag))
   (or (name o)
-      (princ-to-string o)))
+      (clean-print-object (princ-to-string o))))
 
 ;;
 ;; How to render book fields.
