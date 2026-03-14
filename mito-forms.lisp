@@ -195,6 +195,15 @@ but not (or null shelf) ?
 (defmethod search-fields ((table (eql 'book)))
   '(title authors-ascii))
 
+(defgeneric dao-fields (form)
+  (:documentation "Mito automatically adds the created-at and updated-at date fields.
+  We want to see them when we render a record.
+
+  These don't appear in a creation form.")
+  (:method (form)
+    (list 'mito.dao.mixin::created-at
+          'mito.dao.mixin::updated-at)))
+
 (defgeneric form-fields (form)
   (:documentation "Return a list of this form's fields, excluding the fields given in the constructor and in the `exclude-fields' method.")
   (:method (form)

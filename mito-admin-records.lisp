@@ -22,11 +22,14 @@
            (record (mito:find-dao table :id id))
            (raw (print-instance-slots record :stream nil))
            ;; (fields (collect-slots-values record))
-           ;;TODO: we want to see created-at
-           (fields/values (collect-fields-values record (form-fields form)))
+           ;; Since we render an existing record, we also want to see dao-fields,
+           ;; created-at and updated-at.
+           (fields/values (collect-fields-values record (append (dao-fields form)
+                                                                (form-fields form))))
            ;; (rendered-fields (collect-rendered-slots record)))
            (rendered-fields/values
-             (collect-rendered-fields-values record (form-fields form))))
+             (collect-rendered-fields-values record (append (dao-fields form)
+                                                            (form-fields form)))))
 
       ;; Arf… a discovered Djula thingy. To call a function/method on an object,
       ;; like {{ record.print-record }}
