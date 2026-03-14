@@ -10,5 +10,15 @@
   It is necessary to register our app package, because many functions and methods manipulate symbols: in /admin/:table/:id, table is turned to the 'BOOK symbol, and this symbol exists in the application, not in mito-admin where the route is defined.")
 
 (defun register-app (name)
+  "Register the admin app. Required step.
+
+  For now, the app NAME should be the same as the application's ASDF system name.
+
+  This is needed to help find the application symbols across packages…
+
+  Example:
+
+    (mito-admin:register-app :cosmo-admin-demo)
+   "
   ;; We then use find-package.
   (setf *app-package* name))

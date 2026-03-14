@@ -5,9 +5,8 @@
 ;; Set up cosmo-admin, at last.
 ;;
 
-;; find 'book symbol issue…
-(mito-admin::register-app :cosmo-admin-demo)
-;; -> seems OK to render a record.
+;; This is needed to solve the issue of finding a 'book symbol across packages:
+(mito-admin:register-app :cosmo-admin-demo)
 
 ;;; How should we print those objects to the user?
 ;;; Typically, those appear as the title of a view page.
