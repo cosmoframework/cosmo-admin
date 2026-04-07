@@ -413,9 +413,9 @@
 
   Print to standard output (XXX: uh really? add a stream argument).
 
-  See also FIELD-INPUT in mito-forms.
+  See also RENDER-FORM-FIELD in mito-forms.
 
-  XXX: looks like this method is the first attempt of field-input and isn't used anymore.")
+  XXX: looks like this method is the first attempt of render-form-field and isn't used anymore.")
   (:method (obj slot)
     (let ((name (str:downcase slot))
           (val (if (slot-boundp obj slot)

@@ -140,7 +140,7 @@
                  (unless status
                    (setf ok nil))
                  (push (list :name field
-                             :html (field-input form field :errors msgs :value value))
+                             :html (render-form-field form field :errors msgs :value value))
                        inputs)))
       (values ok (reverse inputs)))))
 

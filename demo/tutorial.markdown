@@ -113,7 +113,7 @@ methods at play:
 
 `mito-admin::input-fields`: in a hash-table, for each field specify its widget, a list of validators, etc.
 
-`mito-admin::field-input`: full control to render custom HTML for each field.
+`mito-admin::render-form-field`: full control to render custom HTML for each form field. Usually, the developer would choose the widget type and let the default rendering.
 
 You specialize the method on a class slot.
 
@@ -187,7 +187,7 @@ selected already) and the `:remaining-options`, that are available.
 
 
 ```lisp
-(defmethod mito-admin::field-input ((form book-form) (field (eql 'tags)) &key record errors value)
+(defmethod mito-admin::render-form-field ((form book-form) (field (eql 'tags)) &key record errors value)
   (let* ((all-options (mito:select-dao 'tag))
          (record-options (tags record))
          (remaining-options (set-difference all-options record-options :key #'mito:object-id)))

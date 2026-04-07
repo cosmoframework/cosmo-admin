@@ -253,12 +253,16 @@ but not (or null shelf) ?
 
 
 ;; section: define forms.
-;; That's a second way to define form inputs isn't it?
-;; We added field-input first, but it's to render HTML.
+;; That's a second way to define form fields' input.
+;; The developer would choose a widget type for each form field
+;; (with input-fields) and let render-widget do its job without noticing.
+;; The method render-form-field first can also be subclassed to render custom HTML.
 (defgeneric render-widget (form field widget &key name record)
   (:documentation "Return HTML to render a widget given a form, a field name (symbol), a widget type (keyword).
 
-  The user simply chooses the widget type and doesn't write HTML.
+  The user simply chooses the widget type with INPUT-FIELDS
+  and shouldn't need to subclass this RENDER-WIDGET method,
+  nor to write custom HTML (possible with RENDER-FORM-FIELD).
 
   NAME: the column type field (symbol). If \"shelf2\" refers to the \"shelf\" table, FIELD is \"shelf2\" and NAME must be \"shelf\".
 
@@ -279,7 +283,7 @@ but not (or null shelf) ?
   t
   return an error
 
-  See also `field-input'.")
+  See also `render-form-field'.")
   (:method (form field widget &key name record)
     (case widget
       (:select
@@ -315,7 +319,7 @@ but not (or null shelf) ?
       (:select2
        ;; See the demo for an example and more comments.
        ;;
-       ;; This code isn't generic, we must currently subclass FIELD-INPUT. Ideally it would be.
+       ;; This code isn't generic, we must currently subclass RENDER-FORM-FIELD. Ideally it would be.
        ;;
        ;; If we want to be generic we are going to need widget parameters here: how to get all
        ;; options, only the selected ones, what are the widget's options… but we can also leave all
@@ -335,7 +339,7 @@ but not (or null shelf) ?
                                  :label "select tags"
                                  :select-id "tags-select")))
       (t
-       (error "the form widget ~a is not implemented. You can specialize FIELD-INPUT. See also this RENDER-WIDGET method." widget)))))
+       (error "the form widget ~a is not implemented. You can specialize RENDER-FORM-FIELD. See also this RENDER-WIDGET method." widget)))))
 
 ;;;
 ;;; end of input types/widgets experiment.
@@ -346,8 +350,8 @@ but not (or null shelf) ?
 ;;; section: let's continue and generate a form.
 ;;;
 
-(defgeneric field-input (form field &key record errors value)
-  (:documentation "Return HTML for this field. It's important to have a name=\"FIELD\" for each input, so that they appear in POST parameters.
+(defgeneric render-form-field (form field &key record errors value)
+  (:documentation "Return HTML for this form's field. It's important to have a name=\"FIELD\" for each input, so that they appear in POST parameters.
 
   When a record is given, pre-fill the form inputs.
 
@@ -360,7 +364,7 @@ but not (or null shelf) ?
     (declare (ignorable form))
     (cond
       ((field-is-related-column (form-model form) field)
-       (log:info "rendering column for ~a from generic field-input" field)
+       (log:info "rendering column for ~a from generic render-form-field" field)
        (render-widget form (field-is-related-column (form-model form) field) :select
                       :name field
                       :record record))
@@ -396,7 +400,7 @@ but not (or null shelf) ?
 ;; We can override an input fields for a form & field name
 ;; by returning HTML.
 #+openbookstore
-(defmethod field-input ((form book-form) (field (eql 'shelf)) &key record errors value)
+(defmethod render-form-field ((form book-form) (field (eql 'shelf)) &key record errors value)
   (let ((shelves (mito:select-dao field)))
     (log:info record)
     (djula:render-template* *template-select-input* nil
@@ -421,9 +425,9 @@ but not (or null shelf) ?
   - VALUES: an alist containing the current form value for those fields. Useful to re-create the HTML inputs with the value the user entered, to not loose them. Those values can be gathered with `params-symbols-alist'."
   (loop for field in fields
         collect (list :name field
-                      :html (field-input form field
-                                         :record record
-                                         :value (access values field)))))
+                      :html (render-form-field form field
+                                              :record record
+                                              :value (access values field)))))
 
 (defun make-form (table)
   "From this table name, return a new form."
@@ -1004,7 +1008,7 @@ ok!
       ;; XXX: ensure user inputs are not lost.
       ;; So far:
       ;; - a text field value is saved
-      ;; - a select is saved depending on the field-input method (see demo/form.lisp)
+      ;; - a select is saved depending on the render-form-field method (see demo/form.lisp)
       ;; - a textarea initial value is lost.
 
       ;; Check the CSRF token:

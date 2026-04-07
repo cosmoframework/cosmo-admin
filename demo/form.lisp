@@ -51,7 +51,7 @@
 ;; We can override an input fields for a form & field name
 ;; by returning HTML.
 
-(defmethod mito-admin::field-input ((form book-form) (field (eql 'shelf)) &key record errors value)
+(defmethod mito-admin::render-form-field ((form book-form) (field (eql 'shelf)) &key record errors value)
   "We override how the book.shelf field is rendered for the form.
   We want a select."
   (declare (ignorable record errors value))
@@ -76,7 +76,7 @@
 ;;
 ;; Il faut aussi bien recharger avec F5.
 
-(defmethod mito-admin::field-input ((form book-form) (field (eql 'tags)) &key record errors value)
+(defmethod mito-admin::render-form-field ((form book-form) (field (eql 'tags)) &key record errors value)
   "We override how the book.tags field is rendered for the form.
   We want a select2: multiple tags are rendered inline, we have a nice autocomplete. select2 has many more features."
   (declare (ignorable errors value))
@@ -105,7 +105,7 @@
 #++
 (let ((record (mito:find-dao 'book))
       (form (make-instance 'book-form :model)))
-  (mito-admin::field-input form 'tags :record record))
+  (mito-admin::render-form-field 'tags :record record))
 
 ;; output is: HTML with select options.
 
@@ -113,7 +113,7 @@
 (fiveam:def-test field-input-tag-select2 ()
     (let ((record (mito:find-dao 'book))
           (form (make-instance 'book-form)))
-      (let ((html (mito-admin::field-input form 'tags :record record)))
+      (let ((html (mito-admin::render-form-field form 'tags :record record)))
         (fiveam:is (str:containsp "tag1" html)))))
 
 #++
