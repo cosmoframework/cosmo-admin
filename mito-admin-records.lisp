@@ -31,7 +31,7 @@
    {{ book | filter-calling-print-record }}
 
   where the filter calls the appropriate function.
-  "
+  ")
   (:method (table id)
     ;; A little macro to abstract this?
     (let* ((form (make-form table))
