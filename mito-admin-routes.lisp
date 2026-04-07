@@ -61,7 +61,9 @@
            :current-user-roles (mapcar #'string-downcase
                                        (can:user-roles
                                         (mito-admin-auth-web/v1::current-user)))
-           :request-uri (hunchentoot:request-uri*)
+           :request-uri (if (boundp 'hunchentoot:*request*)
+                            (hunchentoot:request-uri*)
+                            "# no request #")
            template-arguments)))
     ;; package handling: the print-record methods are in the :mito-admin package,
     ;; not in the demo.

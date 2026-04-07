@@ -22,7 +22,9 @@
 (defparameter +permission-denied.html+ (djula:compile-template* "permission-denied.html"))
 
 (defun current-user ()
-  (hunchentoot:session-value :user))
+  (if (boundp 'hunchentoot:*session*)
+      (hunchentoot:session-value :user)
+      "# no session #"))
 
 (defun web-login (email password)
   (let ((user (mito-admin-auth/v1::login email password)))
