@@ -408,28 +408,5 @@
         collect (list :name field :value (field-value-to-string value))))
 
 
-(defgeneric render-input (obj slot)
-  (:documentation "Render HTML for this slot. The default renders a label and a text input, with the slot value as the placeholder.
-
-  Print to standard output (XXX: uh really? add a stream argument).
-
-  See also RENDER-FORM-FIELD in mito-forms.
-
-  XXX: looks like this method is the first attempt of render-form-field and isn't used anymore.")
-  (:method (obj slot)
-    (let ((name (str:downcase slot))
-          (val (if (slot-boundp obj slot)
-                   (slot-value obj slot)
-                   "")))
-      (format t "<label for=\"~a\"> ~a </label>
-<input type=\"text\" placeholder=\"~a\"></input>" name name val))))
-
-#++
-(render-input p 'title)
-
-#++
-(mapcar (^ (slot) (render-input p (slot-name slot)))
-        slots)
-
 ;; Don't re-do cl-forms!
 ;; But it doesn't totally do what we need: automatic form, exclude some fields.
