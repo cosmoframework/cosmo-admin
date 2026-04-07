@@ -42,22 +42,26 @@
 (defmethod mito-admin::input-fields ((form book-form))
   ;; Here we don't use another class to not bother with special :widget slots and a metaclass…
   (dict 'review (list :widget :textarea :validator #'mito-admin::validate-ok)
-        ;; TODO: that's the goal: have a short way to define the widget, guess everything properly without writing the field-input method.
+        ;; TODO: that's the goal: have a short way to define the widget, guess everything properly without writing the render-form-field method.
+        ;; We want to choose a book shelf with a simple HTML select
+        'shelf (list :widget :select)
         ;; 'tags (list :widget :select2)
         ;; 'date-publication (list :widget :datetime-local)  ;; xxx: more input fields.
         ;; and same with a many-to-many.
   ))
 
-;; We can override an input fields for a form & field name
-;; by returning HTML.
+;; We could override an input fields for a form & field name by returning custom HTML.
+;; This is an example on how we can do.
+;; (here we simply render a select, just like the one line of config above in input-fields)
 
+#++
 (defmethod mito-admin::render-form-field ((form book-form) (field (eql 'shelf)) &key record errors value)
   "We override how the book.shelf field is rendered for the form.
   We want a select."
   (declare (ignorable record errors value))
-  ;; XXX: record usually is the primary object (book), here value is a shelf object.
+  ;; NB: record usually is the primary object (book), here value is a shelf object.
   (let ((shelves (mito:select-dao field)))
-    (log:info record value)
+    (log:info "we are rendering a custom form field for " record value)
     (djula:render-template* mito-admin::*template-select-input* nil
                             :name field
                             :options shelves

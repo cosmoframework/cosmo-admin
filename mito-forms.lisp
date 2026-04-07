@@ -228,7 +228,7 @@ but not (or null shelf) ?
 (defgeneric input-fields (form)
   (:documentation "Define the fields' widgets. Return: a hash-table with key (field symbol name) and property list with keys: :widget, :validator…
 
-  Widgets are: :textarea, :datetime-local… TBC
+  Widgets are: :textarea, :datetime-local, :select… see the docstring of RENDER-WIDGET.
 
   Shall we infer the widgets more thoroughly?")
   (:method (form)
@@ -269,7 +269,8 @@ but not (or null shelf) ?
   Available, default widgets:
 
   :select
-  a HTML select
+  a HTML select.
+  All records are selected and showed in the select. DEVEL: This probably should be configurable.
 
   :textarea
   a HTML textarea.
@@ -340,6 +341,9 @@ but not (or null shelf) ?
                                  :select-id "tags-select")))
       (t
        (error "the form widget ~a is not implemented. You can specialize RENDER-FORM-FIELD. See also this RENDER-WIDGET method." widget)))))
+
+#+(or)
+(mito-admin::render-widget (make-instance 'book-form) 'shelf :select)
 
 ;;;
 ;;; end of input types/widgets experiment.
