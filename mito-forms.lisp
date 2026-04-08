@@ -246,7 +246,16 @@ but not (or null shelf) ?
 
 ;; so, an "accessor":
 (defun input-field-widget (form field)
-  (access:accesses (input-fields form) field :widget))
+  ;; We used the access library:
+  ;; (access:accesses (input-fields form) field :widget))
+  ;; buuuuut it fails on us with the 'tags key,
+  ;; because it has call-if-applicable
+  ;; "See if there is a method named fn specialized on o"
+  ;; and we do have the TAGS function now for many to manys relations.
+  ;; We can set the :skip-call? parameter to T, but what a trap :(
+  (getf (gethash field (input-fields form))
+        :widget))
+
 #+(or)
 (input-field-widget (make-form 'book) 'review)
 ;; :TEXTAREA
