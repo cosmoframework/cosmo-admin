@@ -290,6 +290,14 @@ but not (or null shelf) ?
   :select2
   using select2.js: allows for multiple selection, ajax search, dynamic option creation…
 
+  Example configuration with INPUT-FIELDS:
+
+  (defmethod mito-admin::input-fields ((form book-form))
+    (dict 'tags (list :widget :select2
+                      ;; widget options:
+                      :all-options-getter (lambda () (mito:select-dao 'tag))
+                      :record-options-getter #'tags)))
+
   t
   return an error
 
@@ -326,6 +334,7 @@ but not (or null shelf) ?
   <input type=\"datetime-local\" name=\"~a\" class=\"input\"> </input>
 </div>
 </div>" field field))
+
       (:select2
        ;; See the demo for an example and more comments.
        ;;
@@ -334,25 +343,62 @@ but not (or null shelf) ?
        ;; If we want to be generic we are going to need widget parameters here: how to get all
        ;; options, only the selected ones, what are the widget's options… but we can also leave all
        ;; this to the specialized method.
-       (let* ((all-options nil) ;; example: (mito:select-dao 'cosmo-admin-demo::tag))
-              (record-options nil) ;; example: (cosmo-admin-demo::tags record)
-              ;;                      with our tags function (not generic but guessable).
+       (let* (;; Get all the select2 input options:
+              ;; example: (mito:select-dao 'cosmo-admin-demo::tag))
+              (widget-options (gethash field (mito-admin::input-fields form)))
+              (all-options (funcall (or (getf widget-options :all-options-getter)
+                                        (error "We could not find how to get all record options. Please set the :all-options-getter function in the widget options."))))
+              ;; Get the current record options.
+              ;; We could check if FIELD (aka TAGS) is a bound function (like we do in SLOT-VALUE?).
+              ;; So far, let's be explicit.
+              (record-options (funcall
+                               (or
+                                (getf widget-options :record-options-getter)
+                                (error "We could not find how to get the record options. Please set the :record-options-getter function in the widget options."))
+                               record))
+              ;; example: (cosmo-admin-demo::tags record)
+              ;; with our TAGS function (not generic but guessable).
+              ;;
+              ;; Now we can defer the remaining options to present to the form user.
               (remaining-options (set-difference all-options record-options :key #'mito:object-id)))
-         ;; (log:info all-options record-options remaining-options)
          (djula:render-template* mito-admin::*template-select2-input* nil
                                  :name field
                                  :record-options record-options
                                  :remaining-options remaining-options
                                  :record record
                                  :empty-choice t
-                                 :empty-choice-label "-- choose tags… --"
-                                 :label "select tags"
-                                 :select-id "tags-select")))
+                                 :empty-choice-label (format nil "-- choose ~a… --"
+                                                             (str:downcase field))
+                                 :label (format nil "select ~a" (str:downcase field))
+                                 :select-id "tags-select" ; is this hardcoded on the front?
+                                 )))
       (t
        (error "the form widget ~a is not implemented. You can specialize RENDER-FORM-FIELD. See also this RENDER-WIDGET method." widget)))))
 
 #+(or)
 (mito-admin::render-widget (make-instance 'book-form) 'shelf :select)
+
+#+(or)
+(mito-admin::render-widget (make-instance 'book-form) 'tags :select2)
+
+
+#++
+(let ((record (mito:find-dao 'book))
+      (form (make-instance 'book-form :model)))
+  (mito-admin::render-form-field 'tags :record record))
+
+;; output is: HTML with select options.
+
+#+test-cosmo-admin-demo
+(fiveam:def-test field-input-tag-select2 ()
+    (let ((record (mito:find-dao 'book))
+          (form (make-instance 'book-form)))
+      (let ((html (mito-admin::render-form-field form 'tags :record record)))
+        (fiveam:is (str:containsp "<option value=" html)))))
+
+#++
+(setf fiveam:*run-test-when-defined* t)
+
 
 ;;;
 ;;; end of input types/widgets experiment.
@@ -364,27 +410,44 @@ but not (or null shelf) ?
 ;;;
 
 (defgeneric render-form-field (form field &key record errors value)
-  (:documentation "Return HTML for this form's field. It's important to have a name=\"FIELD\" for each input, so that they appear in POST parameters.
+  (:documentation "Return HTML for this form field's input. By default, it is a text input.
+
+  When we find a widget specified for a field, we call render-widget.
+
+  If the field is a related column, we render it with an HTML select.
+  This won't work for many-to-manys though, these must be configured explicitely (by using a :select2 widget and by using REGISTER-M2M).
+
+  Otherwise, we render the field as a text input.
+  DEVEL: here we could try to guess the best input type.
 
   When a record is given, pre-fill the form inputs.
 
   When an errors list is given, show them.
 
-  This is the method called by the form creation and edition. When we find a widget specified for a field, we call render-widget.
+  This is the low-level method called by the form creation and edition.
 
-  A user can subclass this method and return HTML or just set the widget type and let the default rendering.")
+  A user can subclass this method and return HTML, or just set the widget type in INPUT-FIELDS and let the default rendering.
+
+  In that case, beware that it's important that each input has a name=\"FIELD\" attribute, so that they appear in POST parameters.
+")
   (:method (form field &key record errors value)
     (declare (ignorable form))
     (cond
-      ((field-is-related-column (form-model form) field)
-       (log:info "rendering column for ~a from generic render-form-field" field)
-       (render-widget form (field-is-related-column (form-model form) field) :select
-                      :name field
-                      :record record))
+
       ((not (null (input-field-widget form field)))
        (render-widget form field (input-field-widget form field)
                       :record record))
-      ;XXX: do select2 here?
+
+      ;; OK, so the developer didn't choose a widget for this form field:
+      ;; we'll have to guess. And so, for a related column, use a SELECT.
+      ;; This won't work well for many-to-manys: we have to configure them anyways.
+      ((field-is-related-column (form-model form) field)
+       (render-widget form (field-is-related-column (form-model form) field) :select
+                      :name field
+                      :record record))
+
+      ;; We didn't guess much :p For later.
+      ;; Here we simply use a text input.
       (t
        (format nil "<div class=\"field\">
          <label class=\"label\"> ~a </label>
