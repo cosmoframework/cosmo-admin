@@ -252,8 +252,12 @@ but not (or null shelf) ?
   ;; because it has call-if-applicable
   ;; "See if there is a method named fn specialized on o"
   ;; and we do have the TAGS function now for many to manys relations.
-  ;; We can set the :skip-call? parameter to T, but what a trap :(
-  (getf (gethash field (input-fields form))
+  ;;
+  ;; access:access has the :skip-call? parameter to set to T,
+  ;; but access:accesses does not,
+  ;; and what a trap anyways :(
+  ;; https://github.com/AccelerationNet/access/issues/24
+  (getf (gethash field (widgets form))
         :widget))
 
 #+(or)
