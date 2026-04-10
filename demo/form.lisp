@@ -39,7 +39,7 @@
 (defmethod mito-admin:search-fields ((table (eql 'book)))
   '(title))
 
-(defmethod mito-admin:input-fields ((form book-form))
+(defmethod mito-admin:widgets ((form book-form))
   ;; Here we don't use another class to not bother with special :widget slots and a metaclass…
   (dict 'review (list :widget :textarea :validator #'mito-admin::validate-ok)
         ;; TODO: that's the goal: have a short way to define the widget, guess everything properly without writing the render-form-field method.

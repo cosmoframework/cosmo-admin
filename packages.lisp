@@ -17,7 +17,7 @@
            #:exclude-fields
            #:find-m2m-by-table-and-slot-names
            #:form
-           #:input-fields
+           #:widgets
            #:register-app
            #:register-m2m
            #:render-app-template

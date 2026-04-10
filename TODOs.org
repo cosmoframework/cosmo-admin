@@ -59,7 +59,7 @@ Create:
     - [X] CSRF protection
       - in the create and edit forms.
   - [-] form handling (cont)
-    - [-] more input fields:
+    - [-] more input fields widgets:
       - [ ] date field
       - [X] select (such as shelf, currently rendered with a
         field-input (renamed to render-form-field) method. We'd like to have a shorter default.

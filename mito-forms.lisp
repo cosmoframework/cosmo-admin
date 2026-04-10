@@ -76,9 +76,9 @@ but not (or null shelf) ?
     :initform nil
     :accessor fields
     :documentation "List of field names to render in the form.")
-   (input-fields
+   (widgets
     :initform nil
-    :documentation "Hash-table. See the `input-fields' method.")
+    :documentation "Hash-table that defines the widget to use for each form field. See the `widgets' method.")
    (exclude-fields
     :initarg :exclude-fields
     :initform nil
@@ -225,7 +225,7 @@ but not (or null shelf) ?
 ;;;
 ;;; How best define the input types/widgets ?
 ;;;
-(defgeneric input-fields (form)
+(defgeneric widgets (form)
   (:documentation "Define the fields' widgets. Return: a hash-table with key (field symbol name) and property list with keys: :widget, :validator…
 
   Widgets are: :textarea, :datetime-local, :select… see the docstring of RENDER-WIDGET.
@@ -239,7 +239,7 @@ but not (or null shelf) ?
   (print "ok!"))
 
 #+openbookstore
-(defmethod input-fields ((form book-form))
+(defmethod widgets ((form book-form))
   ;; Here we don't use another class to not bother with special :widget slots and a metaclass…
   (dict 'review (list :widget :textarea :validator #'validate-ok)
         'date-publication (list :widget :datetime-local)))
@@ -247,7 +247,7 @@ but not (or null shelf) ?
 ;; so, an "accessor":
 (defun input-field-widget (form field)
   ;; We used the access library:
-  ;; (access:accesses (input-fields form) field :widget))
+  ;; (access:accesses (widgets form) field :widget))
   ;; buuuuut it fails on us with the 'tags key,
   ;; because it has call-if-applicable
   ;; "See if there is a method named fn specialized on o"
@@ -264,12 +264,12 @@ but not (or null shelf) ?
 ;; section: define forms.
 ;; That's a second way to define form fields' input.
 ;; The developer would choose a widget type for each form field
-;; (with input-fields) and let render-widget do its job without noticing.
+;; (with widgets) and let render-widget do its job without noticing.
 ;; The method render-form-field first can also be subclassed to render custom HTML.
 (defgeneric render-widget (form field widget &key name record)
   (:documentation "Return HTML to render a widget given a form, a field name (symbol), a widget type (keyword).
 
-  The user simply chooses the widget type with INPUT-FIELDS
+  The user simply chooses the widget type with WIDGETS
   and shouldn't need to subclass this RENDER-WIDGET method,
   nor to write custom HTML (possible with RENDER-FORM-FIELD).
 
@@ -290,9 +290,9 @@ but not (or null shelf) ?
   :select2
   using select2.js: allows for multiple selection, ajax search, dynamic option creation…
 
-  Example configuration with INPUT-FIELDS:
+  Example configuration with WIDGETS:
 
-  (defmethod mito-admin::input-fields ((form book-form))
+  (defmethod mito-admin::widgets ((form book-form))
     (dict 'tags (list :widget :select2
                       ;; widget options:
                       :all-options-getter (lambda () (mito:select-dao 'tag))
@@ -345,7 +345,7 @@ but not (or null shelf) ?
        ;; this to the specialized method.
        (let* (;; Get all the select2 input options:
               ;; example: (mito:select-dao 'cosmo-admin-demo::tag))
-              (widget-options (gethash field (mito-admin::input-fields form)))
+              (widget-options (gethash field (mito-admin:widgets form)))
               (all-options (funcall (or (getf widget-options :all-options-getter)
                                         (error "We could not find how to get all record options. Please set the :all-options-getter function in the widget options."))))
               ;; Get the current record options.
@@ -426,7 +426,7 @@ but not (or null shelf) ?
 
   This is the low-level method called by the form creation and edition.
 
-  A user can subclass this method and return HTML, or just set the widget type in INPUT-FIELDS and let the default rendering.
+  A user can subclass this method and return HTML, or just set the widget type in WIDGETS and let the default rendering.
 
   In that case, beware that it's important that each input has a name=\"FIELD\" attribute, so that they appear in POST parameters.
 ")

@@ -111,7 +111,7 @@ many-to-many fields need special care.
 
 methods at play:
 
-`mito-admin::input-fields`: in a hash-table, for each field specify its widget, a list of validators, etc.
+`mito-admin:widgets`: in a hash-table, for each field specify its widget, a list of validators, etc.
 
 `mito-admin::render-form-field`: full control to render custom HTML for each form field. Usually, the developer would choose the widget type and let the default rendering.
 
