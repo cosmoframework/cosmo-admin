@@ -550,7 +550,16 @@ but not (or null shelf) ?
                       :name field
                       :record record))
 
+      ;; column type :text -> use a :textarea.
+      ((equal :text (field-type (form-model form) field))
+       (render-widget form field :textarea
+                      :name field
+                      :record record))
+
+      ;;
       ;; We didn't guess much :p For later.
+      ;;
+
       ;; Here we simply use a text input.
       (t
        (format nil "<div class=\"field\">
@@ -577,21 +586,9 @@ but not (or null shelf) ?
                    "")
                )))))
 
-;; We can override an input fields for a form & field name
-;; by returning HTML.
-#+openbookstore
-(defmethod render-form-field ((form book-form) (field (eql 'shelf)) &key record errors value)
-  (let ((shelves (mito:select-dao field)))
-    (djula:render-template* *template-select-input* nil
-                            :name field
-                            :options shelves
-                            :selected-option-id (ignore-errors
-                                                 (mito:object-id (shelf record)))
-                            :record record
-                            :empty-choice t
-                            :empty-choice-label "-- choose a shelf… --"
-                            :label "select a shelf"
-                            :select-id "shelf-select")))
+#++
+(render-form-field (make-instance 'cosmo-admin-demo::book-form) 'cosmo-admin-demo::review)
+
 
 (defun collect-slot-inputs (form fields &key record values)
   "Return an alist of field names and their values.
@@ -790,6 +787,26 @@ ok!
 (find-symbol-by-name '(:varchar 128) '(book shelf))
 ;; NIL
 
+(defun field-type (model field)
+  "Return Mito's column type for this field, such as:
+
+     (:VARCHAR 1024)
+     :TEXT
+     etc
+
+   note that it could return a symbol:
+
+      BOOK-TAGS
+
+   this shows it's a relationship, but see FIELD-IS-RELATED-COLUMN to check that."
+  (let* ((slot (mito.class:find-slot-by-name model field))
+         (column-type (and slot (mito.class:table-column-type slot))))
+    column-type))
+
+#++
+(mito-admin::field-type 'cosmo-admin-demo::book 'cosmo-admin-demo::review)
+
+
 (defun field-is-related-column (model field)
   "Check if this field (symbol) is a related DB column of our model, and not a simple field.
 
@@ -851,6 +868,7 @@ ok!
   (assert (equal
            'COSMO-ADMIN-DEMO::BOOK-TAGS
            (mito-admin::field-is-related-column 'cosmo-admin-demo::book 'cosmo-admin-demo::tags))))
+
 
 ;;;
 ;;; (very draft-y) Define many-to-many relations:

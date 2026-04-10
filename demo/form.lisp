@@ -72,7 +72,10 @@
 ;; Here, we only use this method to use a :textarea widget for the 'review field.
 (defmethod mito-admin:widgets ((form book-form))
   ;; Here we don't use another class to not bother with special :widget slots and a metaclass…
-  (dict 'review (list :widget :textarea :validator #'mito-admin::validate-ok)
+  (dict
+       ;; A :text column is rendered with a :textarea widget.
+       ;; 'review (list :widget :textarea :validator #'mito-admin::validate-ok)
+
         ;; TODO: that's the goal: have a short way to define the widget, guess everything properly without writing the render-form-field method.
 
         ;; We want to choose a book shelf with a simple HTML select.

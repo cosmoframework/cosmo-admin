@@ -136,11 +136,14 @@ Error while parsing arguments to DESTRUCTURING-BIND:
     :documentation "A card has only one shelf.")
 
    (tags
-    ;; This column could be optional, we could do everything with the intermediate table
-    ;; and a method that collects the tags for a book,
-    ;; but of course we need a "tags" slot to see a "tags" widget in the app.
+    ;; If we used Mito only, this column could be optional, we could do everything with the intermediate table
+    ;; and a method that collects the tags for a book.
     ;;
-    ;; This slot won't be populated by Mito, we'll see "slot unbound".
+    ;; But for mito-admin to infer this slot can be a many-to-many relation,
+    ;; we need a "tags" slot to see a "tags" widget in the app
+    ;; and a "book-tags" intermediate table.
+    ;;
+    ;; Also note that this slot won't be populated by Mito, we'll see "slot unbound".
     ;; We use another "tags" function to get the many-to-many results.
     ;;
     ;; :accessor tags  ;; no need of this accessor. Define a tags function later.
