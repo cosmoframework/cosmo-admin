@@ -65,6 +65,8 @@ Create:
         field-input (renamed to render-form-field) method. We'd like to have a shorter default.
       - [X] :select2 is a proper widget choice with two required
         parameters (could lower to 1 and maybe to 0).
+      - [X] :select2 is inferred as soon as we registered a
+        many-to-many relation with REGISTER-M2M.
       - more?
   - [ ] form handling (next)
     - [ ] subforms (create a new shelf in the card form)

@@ -61,6 +61,15 @@
               :updator #'update-book-tags)
 
 
+;;; The WIDGETS method allows to choose what input widget (text input, HTML select, select2…)
+;;; we want for our form's input fields.
+;;; But some widgets are inferred by default:
+;;; - if we registered a many-to-many relation, we use a :select2 widget.
+;;;   (we could add options to it here)
+;;; - if the field is a one-to-one related column, use an HTML select.
+;;; - otherwise, simply use a text input.
+
+;; Here, we only use this method to use a :textarea widget for the 'review field.
 (defmethod mito-admin:widgets ((form book-form))
   ;; Here we don't use another class to not bother with special :widget slots and a metaclass…
   (dict 'review (list :widget :textarea :validator #'mito-admin::validate-ok)
@@ -74,10 +83,7 @@
         ;; Our BOOK class defines the slot TAGS (that's the field name the methods specialize on)
         ;; and we defined a TAGS function, to get a record's current tags.
         ;;
-        ;; If we really wanted to do things differently, again,
-        ;; we could subclass the render-form-field method (where the field equals 'tags),
-        ;; and we could use the template for the select2 widget (mito-admin::*template-select2-input*).
-        'tags (list :widget :select2
+        ;; 'tags (list :widget :select2
                     ;; Some widget options.
                     ;; By default, we use the many-to-many relations defined with register-m2m
                     ;; and their keys :table-name and :slot-name
@@ -90,7 +96,11 @@
                     ;;
                     ;; :record-options-function #'tags
                     ;;
-                    )
+        ;; )
+
+        ;; If we really wanted to render things differently, again,
+        ;; we could subclass the render-form-field method (where the field equals 'tags),
+        ;; and we could use the template for the select2 widget (mito-admin::*template-select2-input*).
 
         ;; 'date-publication (list :widget :datetime-local)  ;; xxx: more input fields.
         ;; and same with a many-to-many.

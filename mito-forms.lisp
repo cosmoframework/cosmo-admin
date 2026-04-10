@@ -499,35 +499,52 @@ but not (or null shelf) ?
 (defgeneric render-form-field (form field &key record errors value)
   (:documentation "Return HTML for this form field's input. By default, it is a text input.
 
-  When we find a widget specified for a field, we call render-widget.
+  When we find a widget specified for a field, we call RENDER-WIDGET.
 
-  If the field is a related column, we render it with an HTML select.
-  This won't work for many-to-manys though, these must be configured explicitely (by using a :select2 widget and by using REGISTER-M2M).
+  You can register widgets with WIDGETS.
+
+  If the field is a many-to-many relation, use a :select2 widget.
+
+  You can register many-to-manys with REGISTER-M2M.
+
+  If the field is a one-to-one related column, we render it with an HTML select.
 
   Otherwise, we render the field as a text input.
-  DEVEL: here we could try to guess the best input type.
 
-  When a record is given, pre-fill the form inputs.
+  DEVEL: guess the best input type better?
 
-  When an errors list is given, show them.
+  When a record is given, pre-fill the form inputs with the record's data.
+
+  When an errors list is given, show them under the form's inputs.
 
   This is the low-level method called by the form creation and edition.
 
-  A user can subclass this method and return HTML, or just set the widget type in WIDGETS and let the default rendering.
-
+  A user can subclass this method and return custom HTML.
   In that case, beware that it's important that each input has a name=\"FIELD\" attribute, so that they appear in POST parameters.
+
+  Or just set the widget type in WIDGETS and let the default rendering.
 ")
   (:method (form field &key record errors value)
     (declare (ignorable form))
     (cond
 
+      ;; We find a widget configured for this input field:
+      ;; call RENDER-WIDGET.
       ((not (null (input-field-widget form field)))
        (render-widget form field (input-field-widget form field)
                       :record record))
 
-      ;; OK, so the developer didn't choose a widget for this form field:
-      ;; we'll have to guess. And so, for a related column, use a SELECT.
-      ;; This won't work well for many-to-manys: we have to configure them anyways.
+      ;; OK, so now the developer didn't choose a widget for this form field:
+      ;; we'll have to guess.
+      ;; And so:
+      ;; - for a many-to-many column that we declared manually with REGISTER-M2M,
+      ;;   use a :select2.
+      ((find-m2m-by-model-and-slot-name (form-model form) field)
+       (render-widget form field :select2
+                      :name field
+                      :record record))
+
+      ;; - for a one-to-one related column, use a SELECT.
       ((field-is-related-column (form-model form) field)
        (render-widget form (field-is-related-column (form-model form) field) :select
                       :name field
@@ -876,17 +893,27 @@ ok!
          *m2m-relations*))
 
 
-(defun check-m2m-relation (col)
-  "Is this column a m2m? Return a plist containing :model :has-many and :through.
+(defun m2m-intermediary-table-p (table)
+  "Is this table the intermediary table of a many-to-many relation?
 
-  col: fully-qualified symbol of a column name, referring to the intermediate table.
+  TABLE: fully-qualified symbol of a column name, referring to the intermediate table.
+    It is the :col-type in our Mito model definition.
 
-  Example:
-    (check-m2m-relation 'cosmo-admin-demo::book-tags)
+  Return: the many-to-many plist containing the keys :model :has-many and :through.
+
+  Example: book-tags in
+
+   ;; models.lisp
+   (tags
+     :col-type (or :null book-tags)
+
+   ;; now:
+   (m2m-intermediary-table-p 'cosmo-admin-demo::book-tags)
+   => a plist
   "
   (unless *m2m-relations*
     (error "No many-to-many relatioship was defined in *m2m-relations*. Please use the function REGISTER-M2M to do so."))
-  (find col *m2m-relations*
+  (find table *m2m-relations*
         :key (lambda (plist)
                (getf plist :through))))
 
@@ -896,7 +923,7 @@ ok!
 
 (defun get-m2m-constructor (col)
   "col: symbol. Find the m2m definition and return the :constructor function."
-  (let ((plist (check-m2m-relation col)))
+  (let ((plist (m2m-intermediary-table-p col)))
     (when plist
       (getf plist :constructor))))
 
@@ -913,7 +940,7 @@ ok!
   Example:
     (get-m2m-target-by-val 'cosmo-admin-demo::book-tags 3)
   "
-  (let ((intermediate-table (check-m2m-relation col)))
+  (let ((intermediate-table (m2m-intermediary-table-p col)))
     (when intermediate-table
       (let ((target-col (m2m-has-many intermediate-table)))
         (when target-col
