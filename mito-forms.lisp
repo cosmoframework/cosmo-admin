@@ -326,8 +326,8 @@ but not (or null shelf) ?
   (defmethod mito-admin::widgets ((form book-form))
     (dict 'tags (list :widget :select2
                       ;; widget options:
-                      :all-options-getter (lambda () (mito:select-dao 'tag))
-                      :record-options-getter #'tags)))
+                      :all-options-function (lambda () (mito:select-dao 'tag))
+                      :record-options-function #'tags)))
 
   t
   return an error
@@ -373,27 +373,76 @@ but not (or null shelf) ?
                          :label field
                          :select-id (format nil "~a-select" (str:downcase field)))))
 
+(defgeneric all-options-function (form field)
+  (:documentation "Return a lambda function that encapsulates mito:select-dao and, when called,
+  returns all records for this many-to-manys relation.
+
+  This is used in the RENDER-WIDGET method for the :select2,
+  if the user didn't specify another :all-options-function lambda function
+  in the :select2 widget options.
+
+  FORM and FIELD: string or symbol.
+
+  Example:
+
+    (funcall (all-options-function \"book\" \"tags\"))
+  => list of tags
+
+  where 'book is our model, referenced in the m2m plist in :table-name,
+  and 'tags is in :slot-name:
+
+  (mito-admin::find-m2m-by-model-and-slot-name 'cosmo-admin-demo::book 'cosmo-admin-demo::tags)
+
+  =>  (:MODEL COSMO-ADMIN-DEMO:BOOK :HAS-MANY COSMO-ADMIN-DEMO::TAG :THROUGH
+ COSMO-ADMIN-DEMO::BOOK-TAGS :CONSTRUCTOR
+ #<FUNCTION COSMO-ADMIN-DEMO::GET-OR-CREATE-BOOK-TAG> :TABLE-NAME \"BOOK\"
+ :SLOT-NAME \"TAGS\" :UPDATOR
+ #<STANDARD-GENERIC-FUNCTION COSMO-ADMIN-DEMO::UPDATE-BOOK-TAGS (4)>)
+
+  ")
+  (:method (form field)
+    (let* ((m2m (find-m2m-by-model-and-slot-name form field))
+           (has-many (getf m2m :has-many)))
+      (when has-many
+        (lambda ()
+          (mito:select-dao has-many))))))
+
+(defgeneric record-options-function (form field)
+  (:documentation "If this field (symbol) is bound as a function in the the current package,
+  return its function object, ready to be funcall-ed.
+
+  You may use (without (*app-package*) …) around this.")
+  (:method (form field)
+    (declare (ignore form))
+    (fboundp (find-symbol (string field)))))
+
+#++
+(with-app (*app-package*)
+  (record-options-function nil 'tags))
+
+
 (defmethod render-widget (form field (widget (eql :select2)) &key name record)
   (declare (ignorable name))
   ;; See the demo for an example and more comments.
   ;;
-  ;; This code isn't generic, we must currently subclass RENDER-FORM-FIELD. Ideally it would be.
-  ;;
-  ;; If we want to be generic we are going to need widget parameters here: how to get all
-  ;; options, only the selected ones, what are the widget's options… but we can also leave all
-  ;; this to the specialized method.
+  ;; We need widget parameters here:
+  ;; - how to get all options: use :all-options-function
+  ;; - how to get the record's options: use :record-options-function
+  ;; There are no more widget options.
   (let* (;; Get all the select2 input options:
          ;; example: (mito:select-dao 'cosmo-admin-demo::tag))
          (widget-options (gethash field (mito-admin:widgets form)))
-         (all-options (funcall (or (getf widget-options :all-options-getter)
-                                   (error "We could not find how to get all record options. Please set the :all-options-getter function in the widget options."))))
+         (all-options (funcall (or (getf widget-options :all-options-function)
+                                   (all-options-function form field)
+                                   (error "We could not find how to get all record options. Please set the :all-options-function function in the widget options."))))
          ;; Get the current record options.
          ;; We could check if FIELD (aka TAGS) is a bound function (like we do in SLOT-VALUE?).
          ;; So far, let's be explicit.
          (record-options (funcall
                           (or
-                           (getf widget-options :record-options-getter)
-                           (error "We could not find how to get the record options. Please set the :record-options-getter function in the widget options."))
+                           (getf widget-options :record-options-function)
+                           (record-options-function form field)
+                           (error "We could not find how to get the record options. Please set the :record-options-function function in the widget options."))
                           record))
          ;; example: (cosmo-admin-demo::tags record)
          ;; with our TAGS function (not generic but guessable).
@@ -413,10 +462,11 @@ but not (or null shelf) ?
                             )))
 
 #+(or)
-(mito-admin::render-widget (make-instance 'cosmo-admin-demo::book-form) 'shelf :select)
+(mito-admin::render-widget (make-instance 'cosmo-admin-demo::book-form) 'cosmo-admin-demo::shelf :select)
 
 #+(or)
-(mito-admin::render-widget (make-instance 'cosmo-admin-demo::book-form) 'tags :select2)
+(with-app (*app-package*)
+  (mito-admin::render-widget (make-instance 'cosmo-admin-demo::book-form) 'tags :select2))
 
 
 #++
@@ -872,16 +922,37 @@ ok!
               (log:debug "getting the m2m value: find-dao ~s ~s ~s found no record" target-col key val))
             res))))))
 
-(defun find-m2m-by-table-and-slot-names (table-name slot-name)
-  "table-name and slot-name: strings.
+(defgeneric find-m2m-by-model-and-slot-name (model slot)
+  (:documentation  "Find the many-to-many plist that exists between this model and this field/slot.
 
-  Return: the m2m plist with all its keys. We should have the :updator function.
+  model-name and slot-name: strings or symbols.
 
-  Used For the calls to the select2 API."
+  Return: a plist, with all its keys:
+   :table-name (string) :slot-name (string) :model (symbol) :has-many (symbol) :through (symbol)
+   :constructor (function) :updator (function).
+
+  The plist should have the :updator function.
+
+  Used For the calls to the select2 API."))
+
+(defmethod find-m2m-by-model-and-slot-name ((form form) slot)
+  (find-m2m-by-model-and-slot-name (form-model form) slot))
+
+(defmethod find-m2m-by-model-and-slot-name ((form form) (slot symbol))
+  (find-m2m-by-model-and-slot-name (form-model form) slot))
+
+(defmethod find-m2m-by-model-and-slot-name ((model-name symbol) (slot-name symbol))
+  (find-m2m-by-model-and-slot-name (symbol-name model-name) (symbol-name slot-name)))
+
+(defmethod find-m2m-by-model-and-slot-name ((model-name string) (slot-name string))
   (loop for m2m in *m2m-relations*
-        when (and (equalp table-name (getf m2m :table-name))
+        when (and (equalp model-name (getf m2m :table-name))
                   (equalp slot-name (getf m2m :slot-name)))
           return m2m))
+
+#++
+(mito-admin::find-m2m-by-model-and-slot-name 'cosmo-admin-demo::book 'cosmo-admin-demo::tags)
+
 
 (defun replace-related-objects (table params)
   "If a parameter is a related column, find the object by its ID

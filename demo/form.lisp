@@ -46,6 +46,20 @@
     tags-id
     ))
 
+;;;
+;;; many-to-many relations.
+;;;
+(register-m2m :model 'cosmo-admin-demo::book
+              :has-many 'cosmo-admin-demo::tag
+              :through 'cosmo-admin-demo::book-tags
+              :constructor #'get-or-create-book-tag
+              ;; for the select2 widget
+              :table-name "BOOK"
+              ;; Again: we write "TAGS" because we have defined a function
+              ;; that fetches tags for a book.
+              :slot-name "TAGS"
+              :updator #'update-book-tags)
+
 
 (defmethod mito-admin:widgets ((form book-form))
   ;; Here we don't use another class to not bother with special :widget slots and a metaclass…
@@ -64,9 +78,19 @@
         ;; we could subclass the render-form-field method (where the field equals 'tags),
         ;; and we could use the template for the select2 widget (mito-admin::*template-select2-input*).
         'tags (list :widget :select2
-                    ;; Some widget options:
-                    :all-options-getter (lambda () (mito:select-dao 'tag))
-                    :record-options-getter #'tags)
+                    ;; Some widget options.
+                    ;; By default, we use the many-to-many relations defined with register-m2m
+                    ;; and their keys :table-name and :slot-name
+                    ;; to automatically infer how to get all options (here: all tags),
+                    ;;
+                    ;; :all-options-function (lambda () (mito:select-dao 'tag))
+                    ;;
+                    ;; and how to get a record's current options (here: a book's tags).
+                    ;; So, these two parameters are optional.
+                    ;;
+                    ;; :record-options-function #'tags
+                    ;;
+                    )
 
         ;; 'date-publication (list :widget :datetime-local)  ;; xxx: more input fields.
         ;; and same with a many-to-many.
@@ -95,13 +119,3 @@
                             :empty-choice-label "-- choose a shelf… --"
                             :label "select a shelf"
                             :select-id "shelf-select")))
-
-
-;;;
-;;; many-to-many relations.
-;;;
-(register-m2m :model 'cosmo-admin-demo::book :has-many 'cosmo-admin-demo::tag :through 'cosmo-admin-demo::book-tags
-              :constructor #'get-or-create-book-tag
-              ;; for the select2 widget
-              :table-name "BOOK" :slot-name "TAGS"
-              :updator #'update-book-tags)

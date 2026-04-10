@@ -65,7 +65,7 @@
              (slot-name (gethash "slot_name" json))
              (pk (gethash "pk" json))
              (data (gethash "data" json))
-             (m2m (find-m2m-by-table-and-slot-names table-name slot-name))
+             (m2m (find-m2m-by-model-and-slot-name table-name slot-name))
              (updator (getf m2m :updator)))
 
         ;; (log:info json)
