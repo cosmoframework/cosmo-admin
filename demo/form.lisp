@@ -11,7 +11,10 @@
 (defclass book-form (mito-admin::form)
   ()
   (:default-initargs
-   :model 'book))
+   :model 'book
+   :exclude-fields '(title-ascii)))
+   ;; We can exclude fields from all the book forms (creation, presentation).
+   ;; This by default will exclude internal DB fields such as shelf-id.
 
 ;; and we can use the DEFINE-FORMS macro:
 (mito-admin:define-forms '(shelf tag))
@@ -21,10 +24,15 @@
 ;; (make-instance 'book-form)
 ;; (make-instance 'shelf-form)
 
-;; We can exclude fields at the form definition or later on, with this generic function.
 
-(defmethod mito-admin:exclude-fields (book-form)
-  "Return a list of field names (symbols) to exclude from the creation form."
+;; To exclude fields, we can also specialize the method mito-admin:exclude-fields, but
+;; it's best to use the slot :exclude-fields in the class definition,
+;; because the method will exclude other fields ending in -ID by default.
+;; Otherwise, we have to list these shelf-id and tags-id too.
+#++
+(defmethod  mito-admin:exclude-fields (book-form)
+  "Field names (symbols) to exclude from the creation form.
+  List all of them, including the intermediate table fields like shelf-id and tags-id."
   '(title-ascii
     shelf-id
     tags-id

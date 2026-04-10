@@ -174,14 +174,48 @@ but not (or null shelf) ?
             ;; => it's a table, so exclude shelf-id.
             (mito-admin::class-direct-slot-names model)))))
 
-(defgeneric exclude-fields (obj)
-  (:documentation "Return a list of fields (symbols) to exclude from the form. This method can be overriden. See also the form object :exclude-fields slot.
+(defun exclude-fields-from-list (fields)
+  "Exclude a field whose name ends in -ID if and only if its base name is a field
+  present in the form.
 
-  See demo/form.lisp for the implementation of a method, that excludes fields such as:
-  shelf-id
-  tags-id")
-  (:method (obj)
-    (list)))
+  Example: in '(SHELF SHELF-ID COMPANY-ID) only SHELF-ID is discarded."
+  (loop for field in fields
+        for field-name = (symbol-name field)
+        for names = (mapcar #'symbol-name fields)
+        if (and (str:ends-with-p "-ID" field-name)
+                (let ((base-name (subseq field-name 0 (- (length field-name)
+                                                         (length "-ID")))))
+                  (find base-name names :test #'equalp)))
+          collect field))
+
+(defgeneric exclude-fields (form)
+  (:documentation "Return a list of fields (symbols) to exclude from the record creation form.
+
+  This method combines the fields given on the :exclude-fields slot of a class form,
+  and in addition,
+  it excludes fields whose name ends in -ID if and only if their base name is a field
+  present in the form.
+
+  Example: in '(SHELF SHELF-ID COMPANY-ID) only SHELF-ID is to be excluded.
+
+  This method can be overriden,
+  but in that case, you must list all fields, including the intermediate
+  table fields like shelf-id and tags-id.
+
+  So it's best to use the slot :exclude-fields in the class definition.
+  ")
+  (:method (form)
+    (append (slot-value form 'exclude-fields)
+            (exclude-fields-from-list (fields form)))))
+
+#+tests-forms
+(fiveam:def-test exclude-fields-with-id-suffix ()
+  ;; A list of symbols with fully-qualified names:
+  ;; (this creates an un-needed symbol)
+  (let ((fields '(mito-admin::form mito-admin::form-id)))
+    (fiveam:is (= 1
+                  (length
+                   (exclude-fields-from-list fields))))))
 
 ;; Do we want to get the search fields from a table name or a form class?
 (defmethod search-fields (table)
