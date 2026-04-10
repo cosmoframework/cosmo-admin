@@ -83,7 +83,8 @@
         ;;                           :tables (tables))))))
 
         (progn
-          ;; This doesn't throw any error or warning on non-existing record?
+          ;; This doesn't throw any error or warning on non-existing record,
+          ;; nor does it return anything on success.
           (mito:delete-by-values table :id id)
 
           (dict :status :success

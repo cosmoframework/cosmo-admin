@@ -23,7 +23,7 @@
 
 ;; We can exclude fields at the form definition or later on, with this generic function.
 
-(defmethod mito-admin::exclude-fields (book-form)
+(defmethod mito-admin:exclude-fields (book-form)
   "Return a list of field names (symbols) to exclude from the creation form."
   '(title-ascii
     shelf-id
@@ -32,14 +32,14 @@
 
 ;; We can define what fields to search on when the user filters records with the searc input.
 
-(defmethod mito-admin::search-fields ((form book-form))
+(defmethod mito-admin:search-fields ((form book-form))
   "The fields we search on from the text search input."
   '(title))
 
-(defmethod mito-admin::search-fields ((table (eql 'book)))
+(defmethod mito-admin:search-fields ((table (eql 'book)))
   '(title))
 
-(defmethod mito-admin::input-fields ((form book-form))
+(defmethod mito-admin:input-fields ((form book-form))
   ;; Here we don't use another class to not bother with special :widget slots and a metaclass…
   (dict 'review (list :widget :textarea :validator #'mito-admin::validate-ok)
         ;; TODO: that's the goal: have a short way to define the widget, guess everything properly without writing the render-form-field method.

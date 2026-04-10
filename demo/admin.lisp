@@ -10,7 +10,11 @@
 
 ;;; How should we print those objects to the user?
 ;;; Typically, those appear as the title of a view page.
-;;; Instead of seing the default #<OBJECT name>, we want to print the object's name, title etc.
+;;; Instead of seing the default #<OBJECT name>, we want to print the object's name,
+;;; the book title etc.
+;;; We don't want to rely on PRINT-OBJECT because its output is for a developer
+;;; and it shows more stuff than needed.
+;;; So, we use the PRINT-RECORD method.
 (defmethod mito-admin::print-record ((o book))
   (or (title o)
       ;; and… just in case, print-object as it is,

@@ -9,20 +9,24 @@
                 :defroute)
   (:import-from :hunchentools
                 #:require-session-csrf-token)
-  (:export #:print-record
-           #:render-record
+  (:export #:*test*
            #:class-direct-slot-names
-           #:*test*
+           #:clean-print-object
+           #:define-form
+           #:define-forms
+           #:exclude-fields
+           #:find-m2m-by-table-and-slot-names
+           #:form
+           #:input-fields
+           #:register-app
+           #:register-m2m
+           #:render-app-template
+           #:render-record
+           #:search-fields
            #:slot-value?
            #:tables
-           #:define-forms
-           #:define-form
-           #:form
-           #:render-app-template
-           #:register-m2m
-           #:find-m2m-by-table-and-slot-names
-           #:register-app
-           #:clean-print-object))
+           #:print-record
+           ))
 
 (in-package :mito-admin)
 
