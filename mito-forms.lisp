@@ -509,7 +509,6 @@ but not (or null shelf) ?
 #+openbookstore
 (defmethod render-form-field ((form book-form) (field (eql 'shelf)) &key record errors value)
   (let ((shelves (mito:select-dao field)))
-    (log:info record)
     (djula:render-template* *template-select-input* nil
                             :name field
                             :options shelves
@@ -619,7 +618,7 @@ but not (or null shelf) ?
     (let* ((form (make-form table))
            (fields (form-fields form))
            (inputs (collect-slot-inputs form fields)))
-      (log:info form (form-target form))
+      ;; (log:debug form (form-target form))
       (render-app-template *template-admin-create-record* nil
                               :csrf-token (hunchentools:session-csrf-token)
                               :form form
@@ -736,7 +735,7 @@ ok!
   ;; Don't use str:upcase and alexandria:symbolicate to manipulate symbols like I did before.
   (let* ((slot (mito.class:find-slot-by-name model field))
          (column-type (and slot (mito.class:table-column-type slot))))
-    (log:info "looking for slot " slot " as a column-type " column-type " in tables " (tables))
+    (log:debug "looking for slot " slot " as a column-type " column-type " in tables " (tables))
     ;; Here we check that this symbol is a known table symbol.
     ;; We could surely: exclude column types that are not symbols (:text etc),
     ;; and have a better guess:
@@ -1085,7 +1084,7 @@ ok!
     note: this route doesn't remove relations of a many-to-many. This is currently done on-the-fly when editing a record, with the select2 widget, that calls its API route for the update of the relations.")
   (:method (table &key params record csrf-token &allow-other-keys)
 
-    (log:info "raw form params: " params)
+    ;; (log:debug "raw form params: " params)
     ;; We always add the hidden csrf-token input field in the create/edit forms.
     (setf csrf-token (access params "csrf-token"))
     ;; Remove our token from the parameters, so they contain only object fields.
@@ -1108,8 +1107,7 @@ ok!
            (model (slot-value form 'model))
            (errors nil))
 
-      ;; (log:debug "inputs? " inputs)
-      (log:info "params with direct relations (no m2m fields): ~a" direct-params)
+      ;; (log:debug "params with direct relations (no m2m fields): ~a" direct-params)
 
       ;; On error, preserve the current user inputs.
       ;; XXX: ensure user inputs are not lost.
@@ -1151,7 +1149,7 @@ ok!
           ;; (validate-form form params-symbols-alist)
           (validate-collect-slot-inputs form fields/values)
         (unless status
-          (log:debug status errors inputs)
+          ;; (log:debug status errors inputs)
           (return-from save-record
             (dict
              :status :error
@@ -1236,7 +1234,7 @@ ok!
             ;; Here, once the record has an ID,
             ;; populate all many-to-many relations.
             (let ((m2ms (find-m2m-fields table params)))
-              (log:debug " !!!!! we create the m2m relation with ~s~&" m2ms)
+              ;; (log:debug " !!!!! we create the m2m relation with ~s~&" m2ms)
               (loop for m2m in m2ms
                     for val = (second m2m)
                     for constructor = (third m2m)

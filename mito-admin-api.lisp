@@ -57,7 +57,7 @@
         (result (dict "status" 200
                       "message" "OK")))
     (when (equal :null (gethash "pk" json))
-      (log:info "updating a book tag on the fly by book pk, but the book doesn't exist yet in DB: do nothing")
+      (log:warn "updating a book tag on the fly by book pk, but the book doesn't exist yet in DB: do nothing")
       (return-from api/m2m/update/POST))
 
     (when json

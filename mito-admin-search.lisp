@@ -95,7 +95,6 @@ to join them with another filter."
             (select-query-by-fields table q (search-fields table)
                                     :offset offset
                                     :limit page-size))
-      (log:info records)
       records)))
 
 (defun count-query-by-fields (table q fields)

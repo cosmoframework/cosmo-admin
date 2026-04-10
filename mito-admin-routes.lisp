@@ -117,7 +117,6 @@
 (defroute route-admin-record-create ("/admin/:table/create" :method :get) ()
   "Create a record: show a form."
   (with-app ()
-    (log:info *package*)
     (with-csrf ()
       (create-record (alexandria:symbolicate (str:upcase table))))))
 
@@ -130,10 +129,9 @@
                                :params (hunchentoot:post-parameters*))))
       (cond
         ((equal :error (access action :status))
-         (log:info "on error: return template…")
+         (log:debug "create/post error: return and render template…")
          (apply #'djula:render-template* (access action :render)))
         (t
-         (log:info "redirect…" action)
          ;; Does my messages helper work? nope
          ;; Does it in the session activated?
          ;; XXX: add our messages utility.
@@ -151,7 +149,6 @@
         ((equal :error (access action :status))
          (hunchentoot:redirect (access action :redirect)))
         (t
-         (log:info action)
          ;; Does my messages helper work? nope
          ;; Does it in the session activated?
          ;; XXX: add our messages utility.
@@ -167,7 +164,7 @@
 
 (defroute route-admin-record-edit/post ("/admin/:table/:id/edit" :method :post) ()
   "Save edited record (POST)."
-  (log:info table id (hunchentoot:post-parameters*))
+  ;; (log:debug table id (hunchentoot:post-parameters*))
   (with-app ()
     (let* ((table (alexandria:symbolicate (str:upcase table)))
            (record (mito:find-dao table :id id))
@@ -176,13 +173,11 @@
                                 :record record)))
       (cond
         ((equal :error (access action :status))
-         (log:info "edit: ")
          ;; why did I have redirect here?
          ;; (hunchentoot:redirect (access action :redirect)))
          (apply #'djula:render-template* (access action :render)))
 
         (t
-         (log:info "edit: redirect…" action)
          ;; Does my messages helper work? nope
          ;; Does it in the session activated?
          ;; XXX: add our messages utility.
@@ -201,7 +196,6 @@
   "Search records.
 
   Search on the table or form `search-fields'."
-  (log:info "search! " q)
   (with-app ()
     (let* ((table (alexandria:symbolicate (str:upcase table)))
            (records (search-records table q :page (or page 1) :page-size (or page-size *page-size*))))

@@ -213,17 +213,17 @@
                                    slot))
      ;; If the PRINT-SLOT method for TAGS wasn't defined
      ;; we would catch this case below, when looking for the fboundp TAGS.
-     (log:info "render column with PRINT-SLOT for ~a" slot)
+     ;; (log:debug "render column with PRINT-SLOT for ~a" slot)
      (print-slot o slot))
     ;; that's just less natural to call:
     ;; (print-record (slot-value o slot)))
     ((and (symbolp slot)
           (slot-boundp o slot))
-     (log:info "slot ~a is bound in ~a" slot o)
+     (log:debug "slot ~a is bound in ~a" slot o)
      (slot-value o slot))
     ((and (symbolp slot)
           (not (slot-boundp o slot)))
-     (log:info "slot ~a is unbound in ~a. Try funcall-ing the slot symbol" slot o)
+     (log:debug "slot ~a is unbound in ~a. Try funcall-ing the slot symbol" slot o)
      ;; XXX: if slot as a function is bound, call it. Must be with the Fully Qualified Package.
      ;; see why (collect-fields-values *COOKBOOK* '(TAGS))
      ;; doesn't return any tags.
@@ -237,7 +237,7 @@
      )
     ((not (symbolp slot))
      (let ((name (slot-name slot)))
-       (log:info "last case: slot-boundp avec " o slot name)
+       (log:debug "last case: slot-boundp avec " o slot name)
        (cond
          ((and name (slot-boundp o name))
           (slot-value o name))
@@ -368,7 +368,6 @@
 
 (defun collect-rendered-fields-values (o fields)
   "Similar as `collect-fields-values', but renders the HTML of fields with `render-slot'."
-  (log:info "package " *package*)
   (loop for field in fields
         collect (list :name field
                       :html (render-slot o field))))
