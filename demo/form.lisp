@@ -51,8 +51,10 @@
   ;; Here we don't use another class to not bother with special :widget slots and a metaclass…
   (dict 'review (list :widget :textarea :validator #'mito-admin::validate-ok)
         ;; TODO: that's the goal: have a short way to define the widget, guess everything properly without writing the render-form-field method.
-        ;; We want to choose a book shelf with a simple HTML select
-        'shelf (list :widget :select)
+
+        ;; We want to choose a book shelf with a simple HTML select.
+        ;; "shelf" is a related column, so a :select is the default. No need to specify it here.
+        ;; 'shelf (list :widget :select)
 
         ;; We want to use a select2 widget to render the many tags a book can have.
         ;; Our BOOK class defines the slot TAGS (that's the field name the methods specialize on)
