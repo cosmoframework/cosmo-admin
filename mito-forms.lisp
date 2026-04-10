@@ -334,23 +334,21 @@ but not (or null shelf) ?
 
   See also `render-form-field'.")
   (:method (form field widget &key name record)
-    (case widget
-      (:select
-          (let ((objects (mito:select-dao field)))
-            (log:info "caution: we expect ~a objects to have an ID and a NAME field" field)
-            (render-app-template *template-select-input* nil
-                                    :name (or name field)
-                                    :options objects
-                                    :record record
-                                    :selected-option-id (ignore-errors
-                                                         (mito:object-id (slot-value record field)))
-                                    :empty-choice t
-                                    :empty-choice-label (format nil "-- choose a ~a… --"
-                                                                (str:downcase field))
-                                    :label field
-                                    :select-id (format nil "~a-select" (str:downcase field)))))
-      (:textarea
-       (format nil "<div class=\"field\">
+    (declare (ignorable form field name record))
+    (error "the form widget ~a is not implemented. You can specialize RENDER-WIDGET and also RENDER-FORM-FIELD." widget)))
+
+(defmethod render-widget (form field (widget (eql :datetime-local)) &key name record)
+  (declare (ignorable name record))
+  (format nil "<div class=\"field\">
+<label class=\"label\"> ~a </label>
+ <div class=\"control\">
+  <input type=\"datetime-local\" name=\"~a\" class=\"input\"> </input>
+</div>
+</div>" field field))
+
+(defmethod render-widget (form field (widget (eql :textarea)) &key name record)
+  (declare (ignorable name record))
+  (format nil "<div class=\"field\">
 <label class=\"label\"> ~a </label>
  <div class=\"control\">
   <textarea name=\"~a\" class=\"input\" rows=\"5\">
@@ -358,59 +356,67 @@ but not (or null shelf) ?
   </textarea>
 </div>
 </div>" field field (if record (slot-value record field) "")))
-      (:datetime-local
-       (format nil "<div class=\"field\">
-<label class=\"label\"> ~a </label>
- <div class=\"control\">
-  <input type=\"datetime-local\" name=\"~a\" class=\"input\"> </input>
-</div>
-</div>" field field))
 
-      (:select2
-       ;; See the demo for an example and more comments.
-       ;;
-       ;; This code isn't generic, we must currently subclass RENDER-FORM-FIELD. Ideally it would be.
-       ;;
-       ;; If we want to be generic we are going to need widget parameters here: how to get all
-       ;; options, only the selected ones, what are the widget's options… but we can also leave all
-       ;; this to the specialized method.
-       (let* (;; Get all the select2 input options:
-              ;; example: (mito:select-dao 'cosmo-admin-demo::tag))
-              (widget-options (gethash field (mito-admin:widgets form)))
-              (all-options (funcall (or (getf widget-options :all-options-getter)
-                                        (error "We could not find how to get all record options. Please set the :all-options-getter function in the widget options."))))
-              ;; Get the current record options.
-              ;; We could check if FIELD (aka TAGS) is a bound function (like we do in SLOT-VALUE?).
-              ;; So far, let's be explicit.
-              (record-options (funcall
-                               (or
-                                (getf widget-options :record-options-getter)
-                                (error "We could not find how to get the record options. Please set the :record-options-getter function in the widget options."))
-                               record))
-              ;; example: (cosmo-admin-demo::tags record)
-              ;; with our TAGS function (not generic but guessable).
-              ;;
-              ;; Now we can defer the remaining options to present to the form user.
-              (remaining-options (set-difference all-options record-options :key #'mito:object-id)))
-         (djula:render-template* mito-admin::*template-select2-input* nil
-                                 :name field
-                                 :record-options record-options
-                                 :remaining-options remaining-options
-                                 :record record
-                                 :empty-choice t
-                                 :empty-choice-label (format nil "-- choose ~a… --"
-                                                             (str:downcase field))
-                                 :label (format nil "select ~a" (str:downcase field))
-                                 :select-id "tags-select" ; is this hardcoded on the front?
-                                 )))
-      (t
-       (error "the form widget ~a is not implemented. You can specialize RENDER-FORM-FIELD. See also this RENDER-WIDGET method." widget)))))
+
+(defmethod render-widget (form field (widget (eql :select)) &key name record)
+  (let ((objects (mito:select-dao field)))
+    (log:info "caution: we expect ~a objects to have an ID and a NAME field" field)
+    (render-app-template *template-select-input* nil
+                         :name (or name field)
+                         :options objects
+                         :record record
+                         :selected-option-id (ignore-errors
+                                              (mito:object-id (slot-value record field)))
+                         :empty-choice t
+                         :empty-choice-label (format nil "-- choose a ~a… --"
+                                                     (str:downcase field))
+                         :label field
+                         :select-id (format nil "~a-select" (str:downcase field)))))
+
+(defmethod render-widget (form field (widget (eql :select2)) &key name record)
+  (declare (ignorable name))
+  ;; See the demo for an example and more comments.
+  ;;
+  ;; This code isn't generic, we must currently subclass RENDER-FORM-FIELD. Ideally it would be.
+  ;;
+  ;; If we want to be generic we are going to need widget parameters here: how to get all
+  ;; options, only the selected ones, what are the widget's options… but we can also leave all
+  ;; this to the specialized method.
+  (let* (;; Get all the select2 input options:
+         ;; example: (mito:select-dao 'cosmo-admin-demo::tag))
+         (widget-options (gethash field (mito-admin:widgets form)))
+         (all-options (funcall (or (getf widget-options :all-options-getter)
+                                   (error "We could not find how to get all record options. Please set the :all-options-getter function in the widget options."))))
+         ;; Get the current record options.
+         ;; We could check if FIELD (aka TAGS) is a bound function (like we do in SLOT-VALUE?).
+         ;; So far, let's be explicit.
+         (record-options (funcall
+                          (or
+                           (getf widget-options :record-options-getter)
+                           (error "We could not find how to get the record options. Please set the :record-options-getter function in the widget options."))
+                          record))
+         ;; example: (cosmo-admin-demo::tags record)
+         ;; with our TAGS function (not generic but guessable).
+         ;;
+         ;; Now we can defer the remaining options to present to the form user.
+         (remaining-options (set-difference all-options record-options :key #'mito:object-id)))
+    (djula:render-template* mito-admin::*template-select2-input* nil
+                            :name field
+                            :record-options record-options
+                            :remaining-options remaining-options
+                            :record record
+                            :empty-choice t
+                            :empty-choice-label (format nil "-- choose ~a… --"
+                                                        (str:downcase field))
+                            :label (format nil "select ~a" (str:downcase field))
+                            :select-id "tags-select" ; is this hardcoded on the front?
+                            )))
 
 #+(or)
-(mito-admin::render-widget (make-instance 'book-form) 'shelf :select)
+(mito-admin::render-widget (make-instance 'cosmo-admin-demo::book-form) 'shelf :select)
 
 #+(or)
-(mito-admin::render-widget (make-instance 'book-form) 'tags :select2)
+(mito-admin::render-widget (make-instance 'cosmo-admin-demo::book-form) 'tags :select2)
 
 
 #++
