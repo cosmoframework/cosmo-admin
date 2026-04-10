@@ -11,10 +11,18 @@
 (defclass book-form (mito-admin::form)
   ()
   (:default-initargs
+   ;; Important: our model.
    :model 'book
-   :exclude-fields '(title-ascii)))
+
    ;; We can exclude fields from all the book forms (creation, presentation).
    ;; This by default will exclude internal DB fields such as shelf-id.
+   :exclude-fields '(title-ascii)
+
+   ;; We can define what fields to search on when the user filters records with the searc input.
+   ;; The default is to use the fields TITLE and NAME if they exist.
+   ;; So we don't need to specify it here.
+   ;; :search-fields '(title)
+   ))
 
 ;; and we can use the DEFINE-FORMS macro:
 (mito-admin:define-forms '(shelf tag))
@@ -38,14 +46,6 @@
     tags-id
     ))
 
-;; We can define what fields to search on when the user filters records with the searc input.
-
-(defmethod mito-admin:search-fields ((form book-form))
-  "The fields we search on from the text search input."
-  '(title))
-
-(defmethod mito-admin:search-fields ((table (eql 'book)))
-  '(title))
 
 (defmethod mito-admin:widgets ((form book-form))
   ;; Here we don't use another class to not bother with special :widget slots and a metaclass…

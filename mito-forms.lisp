@@ -221,13 +221,6 @@ but not (or null shelf) ?
 (defmethod search-fields (table)
   '(title name))
 
-#+openbookstore
-(defmethod search-fields ((form book-form))
-  '(title))
-
-#+openbookstore
-(defmethod search-fields ((table (eql 'book)))
-  '(title authors-ascii))
 
 (defgeneric dao-fields (form)
   (:documentation "Mito automatically adds the created-at and updated-at date fields.
