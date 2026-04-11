@@ -3,11 +3,11 @@
 
 
 #|
-Trying…
+Practicing Mito introspection…
 
 Find a Mito slot
 
-(mito.class:find-slot-by-name 'book 'shelf)
+(mito.class:find-slot-by-name 'cosmo-admin-demo::book 'cosmo-admin-demo::shelf)
 #<MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS OPENBOOKSTORE.MODELS::SHELF>
 
 (inspect *)
@@ -25,8 +25,8 @@ The object is a STANDARD-OBJECT of type MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS.
 5. %TYPE: T
 6. %DOCUMENTATION: "Shelf"
 7. %CLASS: #<MITO.DAO.TABLE:DAO-TABLE-CLASS OPENBOOKSTORE.MODELS:BOOK>
-8. READERS: (SHELF)
-9. WRITERS: ((SETF SHELF))
+8. READERS: …
+9. WRITERS: …
 10. ALLOCATION: :INSTANCE
 11. ALLOCATION-CLASS: NIL
 12. COL-TYPE: (OR :NULL SHELF)
@@ -35,20 +35,26 @@ The object is a STANDARD-OBJECT of type MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS.
 15. GHOST: T
 16. INFLATE: "unbound"
 17. DEFLATE: "unbound"
->
+
 
 List of slot names with normal MOP:
+(using the slots variable from mito-admin.lisp)
 
 (mapcar #'mopp:slot-definition-name slots)
+(COSMO-ADMIN-DEMO::TITLE COSMO-ADMIN-DEMO::SHELF COSMO-ADMIN-DEMO::SHELF-ID
+COSMO-ADMIN-DEMO:TAGS COSMO-ADMIN-DEMO::TAGS-ID
+COSMO-ADMIN-DEMO::COVER-URL COSMO-ADMIN-DEMO::REVIEW
+COSMO-ADMIN-DEMO::READ-DATE)
+
+there are more inherited slots:
+
 (MITO.DAO.MIXIN::CREATED-AT MITO.DAO.MIXIN::UPDATED-AT MITO.DAO.MIXIN::SYNCED
- MITO.DAO.MIXIN::ID DATASOURCE DETAILS-URL TITLE TITLE-ASCII ISBN PRICE
- DATE-PUBLICATION PUBLISHER PUBLISHER-ASCII AUTHORS AUTHORS-ASCII SHELF
- SHELF-ID COVER-URL REVIEW)
+MITO.DAO.MIXIN::ID )
 
 List of Mito slots from those names:
 
-(mapcar (^ (name) (mito.class:find-slot-by-name 'book name))
-        '(MITO.DAO.MIXIN::ID title shelf))
+(mapcar (lambda (name) (mito.class:find-slot-by-name 'cosmo-admin-demo::book name))
+        '(MITO.DAO.MIXIN::ID cosmo-admin-demo::title cosmo-admin-demo::shelf))
 (#<MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS MITO.DAO.MIXIN::ID>
  #<MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS OPENBOOKSTORE.MODELS:TITLE>
  #<MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS OPENBOOKSTORE.MODELS::SHELF>)
@@ -56,9 +62,9 @@ List of Mito slots from those names:
 Mito column types:
 
 (mapcar #'mito.class:table-column-type *)
-;; (:BIGSERIAL (:VARCHAR 128) SHELF)
+;; (:BIGSERIAL (:VARCHAR 128) COSMO-ADMIN-DEMO::SHELF)
 
-but not (or null shelf) ?
+but not (or null shelf) like with COL-TYPE.
 
 |#
 
@@ -126,19 +132,14 @@ but not (or null shelf) ?
 
    etc"))
 
-#+openbookstore
+#+(or)
 (defclass book-form (form)
   ())
 
-#+openbookstore
-(defclass place-form (form)
-  ())
-
-#+openbookstore
+#+(or)
 (defparameter book-form (make-instance 'book-form :model 'book))
 
 ;; We add a couple macros to automatically create a <table>-form class for tables.
-;; TODO: totally automate the creation of forms for all tables.
 (defmacro define-form (table)
   `(defclass ,(alexandria:symbolicate table "-FORM") (mito-admin::form)
      ()
@@ -205,7 +206,7 @@ but not (or null shelf) ?
     (append (slot-value form 'exclude-fields)
             (exclude-fields-from-list (fields form)))))
 
-#+tests-forms
+#+test-openbookstore
 (fiveam:def-test exclude-fields-with-id-suffix ()
   ;; A list of symbols with fully-qualified names:
   ;; (this creates an un-needed symbol)
@@ -242,13 +243,15 @@ but not (or null shelf) ?
 
 #+(or)
 (assert (equal 0 (mismatch
-                  (form-fields (make-instance 'book-form :model 'book))
+                  (form-fields (make-instance 'cosmo-admin-demo::book-form :model 'cosmo-admin-demo::book))
                   '(COVER-URL SHELF-ID SHELF AUTHORS PUBLISHER DATE-PUBLICATION PRICE ISBN TITLE DETAILS-URL))))
 
 
+
 ;;;
-;;; How best define the input types/widgets ?
+;;; How to best define the input types/widgets ?
 ;;;
+
 (defgeneric widgets (form)
   (:documentation "Define the fields' widgets. Return: a hash-table with key (field symbol name) and property list with keys: :widget, :validator…
 
@@ -284,12 +287,17 @@ but not (or null shelf) ?
   (getf (gethash field (widgets form))
         :widget))
 
+(defun widget (form field)
+  "alias for input-field-widget lol let's see"
+  (input-field-widget form field))
+
 #+(or)
 (input-field-widget (make-form 'book) 'review)
 ;; :TEXTAREA
 
 
-;; section: define forms.
+;; Define forms.
+;;
 ;; That's a second way to define form fields' input.
 ;; The developer would choose a widget type for each form field
 ;; (with widgets) and let render-widget do its job without noticing.
@@ -384,6 +392,11 @@ but not (or null shelf) ?
                                                      (str:downcase field))
                          :label field
                          :select-id (format nil "~a-select" (str:downcase field)))))
+
+
+;;;
+;;; :select2 widget
+;;;
 
 (defgeneric all-options-function (form field)
   (:documentation "Return a lambda function that encapsulates mito:select-dao and, when called,
@@ -481,31 +494,25 @@ but not (or null shelf) ?
   (mito-admin::render-widget (make-instance 'cosmo-admin-demo::book-form) 'tags :select2))
 
 
-#++
-(let ((record (mito:find-dao 'book))
-      (form (make-instance 'book-form :model)))
-  (mito-admin::render-form-field 'tags :record record))
+#+(or)
+(with-app (:cosmo-admin-demo)
+  (let ((record (mito:find-dao 'cosmo-admin-demo::book))
+        (form (make-form "book")))
+    (mito-admin::render-form-field form 'tags :record record)))
 
 ;; output is: HTML with select options.
 
 #+test-cosmo-admin-demo
 (fiveam:def-test field-input-tag-select2 ()
-    (let ((record (mito:find-dao 'book))
-          (form (make-instance 'book-form)))
+  (with-app (:cosmo-admin-demo)
+    (let ((record (mito:find-dao 'cosmo-admin-demo::book))
+          (form (make-form "book")))
       (let ((html (mito-admin::render-form-field form 'tags :record record)))
-        (fiveam:is (str:containsp "<option value=" html)))))
-
-#++
-(setf fiveam:*run-test-when-defined* t)
-
-
-;;;
-;;; end of input types/widgets experiment.
-;;;
+        (fiveam:is (str:containsp "<option value=" html))))))
 
 
 ;;;
-;;; section: let's continue and generate a form.
+;;; Rendering a form.
 ;;;
 
 (defgeneric render-form-field (form field &key record errors value)
@@ -625,7 +632,19 @@ but not (or null shelf) ?
                                               :value (access values field)))))
 
 (defun make-form (table)
-  "From this table name, return a new form."
+  "From this table name (string), return a new form.
+
+  The table string comes from a POST parameter or an URL parameter.
+
+  Example:
+
+    (make-form \"book\")
+
+  which will be turned to
+
+    (make-instance 'book-form)
+
+  when testing manually, ensure you are in the app package, use WITH-APP."
   ;; Normally, getting here all the form classes were already created,
   ;; either with a defclass subclassing mito-admin::form,
   ;; either with DEFINE-FORM and DEFINE-FORMS.
@@ -635,6 +654,7 @@ but not (or null shelf) ?
     (handler-case
         (make-instance class-name
                        :model (alexandria:symbolicate (str:upcase table)))
+      #+sbcl
       (sb-pcl:class-not-found-error ()
         (error "We couldn't find a form ~s for the table ~s~&~
            in package ~a for app ~s.~&~
@@ -707,7 +727,6 @@ but not (or null shelf) ?
     (let* ((form (make-form table))
            (fields (form-fields form))
            (inputs (collect-slot-inputs form fields)))
-      ;; (log:debug form (form-target form))
       (render-app-template *template-admin-create-record* nil
                               :csrf-token (hunchentools:session-csrf-token)
                               :form form
@@ -720,50 +739,18 @@ but not (or null shelf) ?
                               :tables (tables))
       )))
 
-#|
-Tryng out…
-
-(defparameter params '(("NAME" . "new place")))
-
-(cdr (assoc "NAME" params :test #'equal))
-
-;; transform our "PARAM" names (strings) to symbols (to hopefully map our field names)
-(defun params-symbols-alist (params)
- (loop for (key . val) in params
-  collect (cons (alexandria:symbolicate key) val))
-  )
-
-(params-symbols-alist params)
-;; ((NAME . "new place"))
-
-(defun params-keywords-alist (params)
- (loop for (field . val) in params
-  collect (cons (alexandria:make-keyword field) val))
-  )
-(params-keywords-alist (params-symbols-alist params))
-((:NAME . "new place"))
-
-(defun params-keywords (params)
- (params-keywords-alist (params-symbols-alist params)))
-
-
-`(make-instance 'place ,@(alexandria:flatten '((:NAME . "new place"))))
-(MAKE-INSTANCE 'PLACE :NAME "new place")
-
-ok!
-|#
-
 
 ;;;
-;;; section: Save
+;;; Save objects.
 ;;;
 
 (defparameter *catch-errors* nil
   "Set to T to not have the debugger on an error. We could use hunchentoot's *catch-errors*.")
 
 (defun params-symbols-alist (params)
-  "Transform this alist of strings to an alist of symbols."
+  "Transform this alist where keys are STRINGS to an alist where keys are SYMBOLS."
   (loop for (field . val) in params
+       ;; XXX: this conses. Shall not be used in a public inteface…
         collect (cons (alexandria:symbolicate (str:upcase field)) val)))
 
 #+(or)
@@ -771,7 +758,9 @@ ok!
 ;; ((NAME . "test"))
 
 (defun params-keywords-alist (params)
+  "Transform this alist where keys are SYMBOLS to have keys as KEYWORDS."
  (loop for (field . val) in params
+       ;; XXX: this conses. Shall not be used in a public inteface…
        collect (cons (alexandria:make-keyword field) val)))
 
 (defun params-keywords (params)
@@ -804,7 +793,7 @@ ok!
 
 #++
 (find-symbol-by-name '(:varchar 128) '(book shelf))
-;; NIL
+;; NIL (aka no error)
 
 (defun field-type (model field)
   "Return Mito's column type for this field, such as:
@@ -824,6 +813,7 @@ ok!
 
 #++
 (mito-admin::field-type 'cosmo-admin-demo::book 'cosmo-admin-demo::review)
+;; :TEXT
 
 
 (defun field-is-related-column (model field)
@@ -855,19 +845,19 @@ ok!
 ;; :BIGSERIAL                <-- keyword
 ;; (:VARCHAR 128)            <-- a cons cell with a keyword
 ;; COSMO-ADMIN-DEMO::SHELF   <-- match! It's a symbol.
-;; COSMO-ADMIN-DEMO::SHELF   <--
+;; COSMO-ADMIN-DEMO::SHELF   <--  (yes, duplicate)
 ;; (:VARCHAR 1024)
 ;; :TEXT :TIMESTAMPTZ :TIMESTAMPTZ <- other keywords for built-in col types.
 ;;
 ;; (mito.class:table-column-slots (find-class 'COSMO-ADMIN-DEMO::book ))
 ;; (mapcar #'mito.class:table-column-type *)
 
-#++
+#+(or)
 (mito-admin::field-is-related-column 'cosmo-admin-demo::book 'cosmo-admin-demo::shelf)
 ;; => COSMO-ADMIN-DEMO::SHELF
 
 ;; same as:
-#++
+#+(or)
 (let ((*package* (find-package 'cosmo-admin-demo)))
   (mito-admin::field-is-related-column 'cosmo-admin-demo::book 'cosmo-admin-demo::shelf))
 ;; => COSMO-ADMIN-DEMO::SHELF
@@ -878,21 +868,19 @@ ok!
   (field-is-related-column 'cosmo-admin-demo::book 'cosmo-admin-demo::shelf)
   'COSMO-ADMIN-DEMO::SHELF))
 
-#++
-(field-is-related-column 'book 'title)
-;; NIL or error "there is no class name mito-admin:book depending on the current package.
-
 #+test-cosmo-admin-demo
-(let ((*package* (find-package 'cosmo-admin-demo)))
-  (assert (equal
-           'COSMO-ADMIN-DEMO::BOOK-TAGS
-           (mito-admin::field-is-related-column 'cosmo-admin-demo::book 'cosmo-admin-demo::tags))))
+(assert
+ (equal
+  'COSMO-ADMIN-DEMO::BOOK-TAGS
+  (mito-admin::field-is-related-column 'cosmo-admin-demo::book 'cosmo-admin-demo::tags)))
 
-
+
 ;;;
-;;; (very draft-y) Define many-to-many relations:
+;;; Define many-to-many relations.
+;;;
 ;;; one :model (db model) :has-many (db model) :through (intermediate table, db model)
 ;;;
+
 (defvar *m2m-relations* (list)
   "A list of plists to define the many-to-many relationships in the app. ")
 
@@ -1003,6 +991,7 @@ ok!
   (find-m2m-by-model-and-slot-name (form-model form) slot))
 
 (defmethod find-m2m-by-model-and-slot-name ((form form) (slot symbol))
+  ;; unused now?
   (find-m2m-by-model-and-slot-name (form-model form) slot))
 
 (defmethod find-m2m-by-model-and-slot-name ((model-name symbol) (slot-name symbol))
@@ -1014,7 +1003,7 @@ ok!
                   (equalp slot-name (getf m2m :slot-name)))
           return m2m))
 
-#++
+#+(or)
 (mito-admin::find-m2m-by-model-and-slot-name 'cosmo-admin-demo::book 'cosmo-admin-demo::tags)
 
 
@@ -1110,11 +1099,11 @@ ok!
 (setf fiveam:*run-test-when-defined* t)
 
 
-;; xxx: very shitty test. The macro argument doesn't help?
 #+test-openbookstore
 (fiveam:test replace-related-objects
     (with-app (:cosmo-admin-demo)
-      (let ((params (replace-related-objects 'cosmo-admin-demo::book '(("TITLE" . "test") ("SHELF" . "1")))))
+      (let ((params (replace-related-objects 'cosmo-admin-demo::book
+                                             '(("TITLE" . "test") ("SHELF" . "1")))))
         ;; Replace "1" by a shelf object:
         ;; => (("TITLE" . "test") ("SHELF" . #<SHELF 1 - Histoire>))
         (fiveam:is-true (not (equal (cdr (assoc "SHELF" params :test #'equal))
@@ -1215,6 +1204,11 @@ ok!
           ;; NB: a CONS ending with NIL doesn't print like (FOO . NIL) but as a list (FOO)
           collect `(,field . nil)))
 
+
+;;;
+;;; Save the form.
+;;;
+
 ;; ???: we dispatch on table (symbol), but we use a form object,
 ;; and we always create a new form object. Are the two useful?
 (defgeneric save-record (table &key params record &allow-other-keys)
@@ -1225,7 +1219,6 @@ ok!
     note: this route doesn't remove relations of a many-to-many. This is currently done on-the-fly when editing a record, with the select2 widget, that calls its API route for the update of the relations.")
   (:method (table &key params record csrf-token &allow-other-keys)
 
-    ;; (log:debug "raw form params: " params)
     ;; We always add the hidden csrf-token input field in the create/edit forms.
     (setf csrf-token (access params "csrf-token"))
     ;; Remove our token from the parameters, so they contain only object fields.
@@ -1364,25 +1357,25 @@ ok!
                                 (error c))
                               (push (format nil "~a" c) errors))))
         (progn
-            (log:info "saving record in DB…" record)
-            (if record-provided
-                ;; save (update)
-                (mito:save-dao record)
-                ;; create new.
-                ;; This can fail for SQL reasons.
-                (mito:insert-dao record))
+          (log:debug "saving record in DB…" record)
+          (if record-provided
+              ;; save (update)
+              (mito:save-dao record)
+              ;; create new.
+              ;; This can fail for SQL reasons.
+              (mito:insert-dao record))
 
 
-            ;; Here, once the record has an ID,
-            ;; populate all many-to-many relations.
-            (let ((m2ms (find-m2m-fields table params)))
-              ;; (log:debug " !!!!! we create the m2m relation with ~s~&" m2ms)
-              (loop for m2m in m2ms
-                    for val = (second m2m)
-                    for constructor = (third m2m)
+          ;; Here, once the record has an ID,
+          ;; populate all many-to-many relations.
+          (let ((m2ms (find-m2m-fields table params)))
+            ;; (log:debug " !!!!! we create the m2m relation with ~s~&" m2ms)
+            (loop for m2m in m2ms
+                  for val = (second m2m)
+                  for constructor = (third m2m)
                   do
                      (funcall constructor record val))
-              )))
+            )))
 
       (when errors
         (return-from save-record
@@ -1415,9 +1408,6 @@ ok!
       )))
 
 #+(or)
-(save-record 'place :params '(("NAME" . "new place test")))
-
-#+(or)
 (with-app (:cosmo-admin-demo)
   (save-record 'cosmo-admin-demo::book :params '(("TITLE" . "new book"))))
 
@@ -1425,12 +1415,10 @@ ok!
 #|
 This fails:
 
-(apply #'make-instance 'book (alexandria:flatten
+(apply #'make-instance 'cosmo-admin-demo::book (alexandria:flatten
                               (params-keywords '(("REVIEW" . "") ("COVER-URL" . "")
                                                  ("SHELF-ID" . "") ("SHELF" . "")
-                                                 ("AUTHORS" . "") ("PUBLISHER" . "") ("DATE-PUBLICATION" . "")
-                                                 ("PRICE" . "") ("ISBN" . "") ("TITLE" . "crud")
-                                                 ("DETAILS-URL" . "")))))
+                                                  ("TITLE" . "crud")))))
 
 (mito:insert-dao *)
 => error: mito.dao.mixin::ID missing from object
@@ -1439,13 +1427,11 @@ This fails:
 
 
 Works:
-(apply #'make-instance 'book (alexandria:flatten
+(apply #'make-instance 'cosmo-admin-demo::book (alexandria:flatten
                               (params-keywords '(("REVIEW" . "") ("COVER-URL" . "")
                                                  ;; ("SHELF-ID" . "")
                                                  ;; ("SHELF" . "")
-                                                 ("AUTHORS" . "") ("PUBLISHER" . "") ("DATE-PUBLICATION" . "")
-                                                 ("PRICE" . "") ("ISBN" . "") ("TITLE" . "crud")
-                                                 ("DETAILS-URL" . "")))))
+                                                 ("TITLE" . "crud")))))
 
 (mito:insert-dao *)
 
@@ -1453,8 +1439,9 @@ Works:
 
 
 ;;;
-;;; section: Edit
+;;; Edit
 ;;;
+
 (defgeneric edit-record (table id)
   (:documentation "Edit record with a pre-filled form.")
   (:method (table id)
@@ -1462,17 +1449,16 @@ Works:
            (fields (form-fields form))
            (record (mito:find-dao table :id id))
            (inputs (collect-slot-inputs form fields :record record)))
-      ;; (log:info form (form-target form))
       (render-app-template *template-admin-create-record* nil
-                              :csrf-token (hunchentools:session-csrf-token)
-                              :form form
-                              :target (edit-form-target form id)
-                              :cancel-url (view-record-target form id)
-                              :fields fields
-                              :inputs inputs
-                              :table table
-                              ;; global display
-                              :tables (tables)))))
+                           :csrf-token (hunchentools:session-csrf-token)
+                           :form form
+                           :target (edit-form-target form id)
+                           :cancel-url (view-record-target form id)
+                           :fields fields
+                           :inputs inputs
+                           :table table
+                           ;; global display
+                           :tables (tables)))))
 
 (defgeneric update-record-with-params (record params)
   (:documentation "Update slots, don't save to DB.
@@ -1488,10 +1474,3 @@ Works:
           unless (equal "ID" key)       ;; just in case.
           unless (str:containsp "[]" (princ-to-string key)) ;; like many-to-many tags
           do (setf (slot-value record key) val))))
-
-#+test-openbookstore
-(let ((place (mito:find-dao 'place :id 2)))
-  (loop for (key . val) in '((NAME . "test place"))
-        do (setf (slot-value place key) val))
-  (describe place)
-  place)
