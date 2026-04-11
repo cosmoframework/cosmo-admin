@@ -1263,14 +1263,15 @@ ok!
       ;; saying "you have no rights for this":
       ;; (require-session-csrf-token :post "cosmo-admin-session")
       (when *csrf-protection*
-        (unless (equal (hunchentools:session-csrf-token)
-                       csrf-token)
+        (unless (and (boundp 'hunchentoot:*session*)
+                     (equal (hunchentools:session-csrf-token)
+                            csrf-token))
           (log:debug "~&--- Invalid CSRF token~&")
           (return-from save-record
             (dict
              :status :error
              :render (list *template-admin-create-record* nil
-                           :csrf-token (hunchentools:session-csrf-token)
+                           :csrf-token (and (boundp 'hunchentoot:*session*) (hunchentools:session-csrf-token))
                            ;; errors:
                            :errors (list "Invalid session token. Try refreshing the page.")
                            :form form
@@ -1417,7 +1418,8 @@ ok!
 (save-record 'place :params '(("NAME" . "new place test")))
 
 #+(or)
-(save-record 'book :params '(("TITLE" . "new book")))
+(with-app (:cosmo-admin-demo)
+  (save-record 'cosmo-admin-demo::book :params '(("TITLE" . "new book"))))
 
 
 #|
