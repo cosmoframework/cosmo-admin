@@ -318,40 +318,25 @@
     ;; with slot-value? and collect-fields-values.
     ;;
     ;; mmh maybe we just needed to return a string and not a #<..> object which is hidden html.
+    (break)
     (format nil " <div>~a</div>"
             ;; trying:
             (field-value-to-string
              (slot-value? object slot)))))
 
-;; (defmethod render-slot ((obj book) (slot (eql 'title)))
-;;   (format nil "<div> ~a </div>"
-;;           (if (slot-boundp obj slot)
-;;               (slot-value obj slot)
-;;               "")))
+(defun short-timestamp (date)
+  (local-time:format-timestring
+     nil date :format '(:year "/" (:month 2) "/" (:day 2) " " (:hour 2) ":" (:min 2))))
 
-;; (defmethod render-slot ((obj book) (slot (eql 'cover-url)))
-;;   (let ((val (or (slot-value? obj slot)
-;;                  "")))
-;;     (format nil "<a href=\"~a\"> ~a </a>" val val)))
+(defmethod render-slot (obj (slot (eql 'mito.dao.mixin::created-at)))
+  (let ((val (or (slot-value? obj slot)
+                 "")))
+    (short-timestamp val)))
 
-;; (defun short-timestamp (date)
-;;   (local-time:format-timestring
-;;      nil date :format '(:year "/" (:month 2) "/" (:day 2) " " (:hour 2) ":" (:min 2))))
-
-;; (defmethod render-slot ((obj book) (slot (eql 'mito.dao.mixin::created-at)))
-;;   (let ((val (or (slot-value? obj slot)
-;;                  "")))
-;;     (short-timestamp val)))
-
-;; (defmethod render-slot ((obj book) (slot (eql 'mito.dao.mixin::updated-at)))
-;;   (let ((val (or (slot-value? obj slot)
-;;                  "")))
-;;     (short-timestamp val)))
-
-;; (defmethod render-slot ((obj book) (slot (eql 'shelf)))
-;;   (let ((val (or (slot-value? obj slot)
-;;                  "")))
-;;     (format nil "~a" val)))
+(defmethod render-slot (obj (slot (eql 'mito.dao.mixin::updated-at)))
+  (let ((val (or (slot-value? obj slot)
+                 "")))
+    (short-timestamp val)))
 
 #++
 (render-slot p 'title)

@@ -56,21 +56,6 @@
         (format nil "<a href=\"~a\"> ~a </a>" val val)
         "")))
 
-(defun short-timestamp (date)
-  (local-time:format-timestring
-     nil date :format '(:year "/" (:month 2) "/" (:day 2) " " (:hour 2) ":" (:min 2))))
-
-(defmethod mito-admin::render-slot ((obj book) (slot (eql 'mito.dao.mixin::created-at)))
-  "The created-at field will be displayed on the form YYYY/MM/DD HH:MM."
-  (let ((val (or (mito-admin::slot-value? obj slot)
-                 "")))
-    (short-timestamp val)))
-
-(defmethod mito-admin::render-slot ((obj book) (slot (eql 'mito.dao.mixin::updated-at)))
-  (let ((val (or (mito-admin::slot-value? obj slot)
-                 "")))
-    (short-timestamp val)))
-
 (defmethod mito-admin::render-slot ((obj book) (slot (eql 'shelf)))
   "Here we just represent a shelf with a string.
   It could be more complex HTML. For example the edit widget is a select.
