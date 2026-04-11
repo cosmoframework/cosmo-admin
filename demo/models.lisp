@@ -168,7 +168,17 @@ Error while parsing arguments to DESTRUCTURING-BIND:
     :initform nil
     :type (or string null)
     :col-type (or :text :null)
-    :documentation "Let's write reviews about our favourite books."))
+    :documentation "Let's write reviews about our favourite books.")
+
+   (read-date
+    :accessor read-date
+    :initarg :read-date
+    :initform nil
+    :type (or null number)
+    :col-type (or :null :timestamp)
+    :documentation "The day we finished this book.")
+
+   )
 
   (:metaclass mito:dao-table-class)
   (:documentation   "Book class, simplified.

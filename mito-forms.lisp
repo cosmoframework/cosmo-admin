@@ -337,6 +337,21 @@ but not (or null shelf) ?
     (declare (ignorable form field name record))
     (error "the form widget ~a is not implemented. You can specialize RENDER-WIDGET and also RENDER-FORM-FIELD." widget)))
 
+(defmethod render-widget (form field (widget (eql :date)) &key name record)
+  (declare (ignorable name record))
+  (format nil "<div class=\"field\">
+<label class=\"label\"> ~a </label>
+ <div class=\"control\">
+  <input type=\"date\" name=\"~a\" class=\"input\" ~a >
+  </input>
+</div>
+</div>"
+          field field
+          (if record
+              (format nil "value=\"~a\"" (short-date-yyyy-mm-dd
+                                          (slot-value? record field)))
+              "")))
+
 (defmethod render-widget (form field (widget (eql :datetime-local)) &key name record)
   (declare (ignorable name record))
   (format nil "<div class=\"field\">
@@ -553,6 +568,13 @@ but not (or null shelf) ?
       ;; column type :text -> use a :textarea.
       ((equal :text (field-type (form-model form) field))
        (render-widget form field :textarea
+                      :name field
+                      :record record))
+
+      ;; :timestamp -> :date widget
+      ;; To have a :datetime, we should set its widget.
+      ((equal :timestamp (field-type (form-model form) field))
+       (render-widget form field :date
                       :name field
                       :record record))
 

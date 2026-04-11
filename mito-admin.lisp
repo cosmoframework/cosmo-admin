@@ -55,7 +55,28 @@
 #+openbookstore
 (defparameter slots *)
 
-;; Get slot values.
+;;;
+;;; Utils
+;;;
+
+(defun short-timestamp (date &key (separator "-"))
+  (local-time:format-timestring
+     nil date :format `(:year ,separator (:month 2) ,separator (:day 2) " " (:hour 2) ":" (:min 2))))
+
+(defun short-date-yyyy-mm-dd (date &key (separator "-"))
+  "Print this date (timestamp) as YYYY-MM-DD.
+
+  The - separator is important to populate the VALUE= attribute of a browser's date input.
+  "
+  (unless date
+    (return-from short-date-yyyy-mm-dd))
+  (local-time:format-timestring
+     nil date :format `(:year ,separator (:month 2) ,separator (:day 2))))
+
+
+;;;
+;;; Get slot values.
+;;;
 (defun slot-name (slot-definition)
   (sb-mop:slot-definition-name slot-definition))
 
@@ -312,30 +333,68 @@
 ;; NIL
 
 (defgeneric render-slot (object slot)
-  (:documentation "try it")
+  (:documentation "Render a record's slot readibly.
+
+  OBJECT: an existing record.
+  SLOT: symbol.
+
+  We don't render a form input, we simply print the value of this record's slot.
+
+  We use this method for a record's page.
+
+  We try to guess the best way to represent this slot:
+  - if it's a :timestamp in the database (by FIELD-TYPE),
+    show a short string representation in the format YYYY-MM-DD HH:MM.
+  - …
+  - by default, simply print the slot-value (with SLOT-VALUE?) to a string inside a <DIV>.
+
+  We can specialize this method on a model and a field (symbols):
+
+    (defmethod mito-admin::render-slot ((obj book) (slot (eql 'shelf)))
+       (name (shelf obj)))
+
+  See also PRINT-SLOT, which uses bare values and doesn't try to format the output.
+
+  ")
+  ;; TODO: guess more things, like in render-widget:
+  ;; - if it's a related column, get the relation (shelf name)
+  ;; - etc.
+
   (:method (object slot)
     ;; devel: see in the demo our needs to render tags. Be generic, as we do
     ;; with slot-value? and collect-fields-values.
     ;;
     ;; mmh maybe we just needed to return a string and not a #<..> object which is hidden html.
-    (break)
-    (format nil " <div>~a</div>"
-            ;; trying:
-            (field-value-to-string
-             (slot-value? object slot)))))
 
-(defun short-timestamp (date)
-  (local-time:format-timestring
-     nil date :format '(:year "/" (:month 2) "/" (:day 2) " " (:hour 2) ":" (:min 2))))
+    ;; Try to guess how to render the slot.
+    ;;
+    (let* ((record-class-name (class-name (class-of object)))
+           (field-type (field-type record-class-name slot))
+           (widget (input-field-widget record-class-name slot))
+           (value (slot-value? object slot)))
+      (declare (ignorable widget))
+      (cond
+        ;; If it's a Mito :timestamp, shall we render a date or datetime or… ?
+        ;; Look at its widget.
+        ((equal :timestamp field-type)
+         ;; (log:debug "render-slot: timestamp and widget is: ~s" widget)
+         (if value
+             (short-timestamp value)
+             ""))
+
+        (t
+         ;; Simple rendering.
+         (format nil " <div>~a</div>"
+                 ;; trying:
+                 (field-value-to-string (or value "")))))
+      )))
 
 (defmethod render-slot (obj (slot (eql 'mito.dao.mixin::created-at)))
-  (let ((val (or (slot-value? obj slot)
-                 "")))
+  (let ((val (or (slot-value? obj slot) "")))
     (short-timestamp val)))
 
 (defmethod render-slot (obj (slot (eql 'mito.dao.mixin::updated-at)))
-  (let ((val (or (slot-value? obj slot)
-                 "")))
+  (let ((val (or (slot-value? obj slot) "")))
     (short-timestamp val)))
 
 #++
