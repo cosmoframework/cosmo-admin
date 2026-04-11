@@ -167,11 +167,8 @@ but not (or null shelf) ?
     (with-slots (fields model) obj
       (setf fields
             ;; Use direct slots.
-            ;; If we get all slot names, we get MITO.DAO.MIXIN::SYNCED and the like.
-            ;;TODO: exclude -ID fields.
-            ;;(mito.class:table-column-type (mito.class:find-slot-by-name 'book 'shelf-id))
-            ;; SHELF
-            ;; => it's a table, so exclude shelf-id.
+            ;; If we asked all slot names, we'd get MITO.DAO.MIXIN::SYNCED and the like.
+            ;; Also, later on in FORM-FIELDS, we exclude some fields (the ones in -ID etc).
             (mito-admin::class-direct-slot-names model)))))
 
 (defun exclude-fields-from-list (fields)

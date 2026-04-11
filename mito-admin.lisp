@@ -1,6 +1,12 @@
 (in-package :mito-admin)
 
-;; A class.
+;; Functions to introspect a model's columns types (:varchar, :timestamp, a relation…),
+;; to infer how to print them to the user (the book page),
+;; then to infer what HTML widget to use (that will be in mito-forms.lisp)
+
+;; This source has developer notes used to learn Mito introspection.
+
+;; Given a regular class definition.
 ;; book
 ;;
 ;; (defclass person ()
@@ -11,49 +17,37 @@
 ;;     :initform nil
 ;;     :accessor lisper)))
 ;;
-;; Column types:
+;; With Mito, we add column types:
 ;;
-;;     :col-type (:varchar 128))
-;;     :col-type (or :null shelf)
+;;     :col-type (:varchar 128))   <---- a built-in type
+;;     :col-type (or :null shelf)  <---- a relation to another model.
 
-;; An object.
-#+openbookstore
-(defparameter p (make-instance 'book :title "clos introspection" :price "10k"))
+;; Create an object, for later manipulation.
+#+(or)
+(defparameter p (make-instance 'cosmo-admin-demo::book :title "clos introspection" :review "10k"))
 
-;; The object's class.
-#+openbookstore
+;; Find back the object's class (from a record, find its model)
+#+(or)
 (defparameter p-class (class-of p))
 ;; or
-#+openbookstore
+#+(or)
 (defparameter p-class (find-class 'book))
 ;; #<MITO.DAO.TABLE:DAO-TABLE-CLASS OPENBOOKSTORE.MODELS:BOOK>
 
-;; The class direct slots.
-#+openbookstore
+;; List the class direct slots.
+;; aka, how can we find the fields of a record.
+#+(or)
 (defparameter slots
-  (closer-mop:class-slots p-class))  ;; all slots, not only direct ones.
+  (closer-mop:class-direct-slots p-class))
+;; =>
 ;; (#<SB-MOP:STANDARD-EFFECTIVE-SLOT-DEFINITION MITO.DAO.MIXIN::CREATED-AT>
-;; #<SB-MOP:STANDARD-EFFECTIVE-SLOT-DEFINITION MITO.DAO.MIXIN::UPDATED-AT>
-;; #<SB-MOP:STANDARD-EFFECTIVE-SLOT-DEFINITION MITO.DAO.MIXIN::SYNCED>
 ;; #<SB-MOP:STANDARD-EFFECTIVE-SLOT-DEFINITION MITO.DAO.MIXIN::ID>
-;; #<MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS OPENBOOKSTORE.MODELS::DATASOURCE>
-;;  #<MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS OPENBOOKSTORE.MODELS:DETAILS-URL>
 ;;  #<MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS OPENBOOKSTORE.MODELS:TITLE>
 ;;  #<MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS OPENBOOKSTORE.MODELS::TITLE-ASCII>
-;;  #<MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS OPENBOOKSTORE.MODELS:ISBN>
-;;  #<MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS OPENBOOKSTORE.MODELS:PRICE>
-;;  #<MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS OPENBOOKSTORE.MODELS:DATE-PUBLICATION>
-;;  #<MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS OPENBOOKSTORE.MODELS:PUBLISHER>
-;;  #<MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS OPENBOOKSTORE.MODELS::PUBLISHER-ASCII>
-;;  #<MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS OPENBOOKSTORE.MODELS:AUTHORS>
-;;  #<MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS OPENBOOKSTORE.MODELS::AUTHORS-ASCII>
 ;;  #<MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS OPENBOOKSTORE.MODELS::SHELF>
 ;;  #<MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS OPENBOOKSTORE.MODELS::SHELF-ID>
-;;  #<MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS OPENBOOKSTORE.MODELS:COVER-URL>
-;;  #<MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS OPENBOOKSTORE.MODELS::REVIEW>)
+;;  …
 
-#+openbookstore
-(defparameter slots *)
 
 ;;;
 ;;; Utils
@@ -73,34 +67,54 @@
   (local-time:format-timestring
      nil date :format `(:year ,separator (:month 2) ,separator (:day 2))))
 
+(defun exists-in-db (object)
+  "Is this object a 'flying' object, not saved to the DB,
+  or an existing record that was already saved in DB?
+
+  We check if the ID is bound."
+  (slot-boundp object 'mito.dao.mixin::id))
+
 
 ;;;
 ;;; Get slot values.
 ;;;
 (defun slot-name (slot-definition)
+  "Return the name (symbol) of this slot.
+
+  SLOT-DEFINITION is a result of CLOSER-MOP:CLASS-SLOTS
+
+  Example:
+
+     (slot-name #<MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS OPENBOOKSTORE.MODELS:TITLE>)
+   =>
+     'TITLE"
   (sb-mop:slot-definition-name slot-definition))
 
 #+(or)
 (mapcar #'slot-name slots)
-;; (DATASOURCE DETAILS-URL TITLE TITLE-ASCII ISBN PRICE DATE-PUBLICATION PUBLISHER
-;; PUBLISHER-ASCII AUTHORS AUTHORS-ASCII SHELF SHELF-ID COVER-URL
-;; REVIEW)
+;; (TITLE TITLE-ASCII SHELF SHELF-ID COVER-URL …)
 
-;; so:
+;; so, put this together:
 (defun class-direct-slot-names (class)
-  "class: symbol or class object.
+  "List all direct fields (symbols) of this class.
+  E.g., for a BOOK class, get TITLE, SHELF etc.
+
+  class: symbol or class object.
 
   (class-direct-slot-names (class-of *book*))
   =
   (class-direct-slot-names 'book)"
+  ;; This function is called in initialize-instance :after of a form,
+  ;; shall we do the null check there?
   (when (null class)
-    (error "This form's base model is unknown. You need to create a form with a :model key argument.
+    (error "This form's base model is unknown. You need to create a form with DEFINE-FORM
+   or to specify a :model key argument.
 
    Example:
 
-   (make-instance 'book-form :model 'book)
+   (define-form 'book)
 
-   Or use :default-initargs in your class definition:
+   or use :default-initargs in your class definition:
 
    (defclass book-form (mito-admin::form)
      ()
@@ -115,8 +129,9 @@
                    (find-class class)
                    class)))
     (mapcar #'slot-name (mopp:class-direct-slots class))))
+
 #+(or)
-(class-slot-names 'book)
+(class-direct-slot-names 'cosmo-admin-demo::book)
 
 (defun clean-print-object (s)
   "Remove the #< and > part of the print-object result. Used for the default print-record."
@@ -126,7 +141,6 @@
                          s)
       ""))
 
-(export 'print-record)
 (defgeneric print-record (o)
   (:documentation "Pretty print this record for end-users. Used everywhere in the admin: list of search results, the title of the record's view page, etc.
 
@@ -149,46 +163,28 @@
   (:method (o)
     (clean-print-object (princ-to-string o))))
 
-#+openbookstore
-(defmethod print-record ((o book))
-  (or (title o)
-      ;; and… just in case.
-      (princ-to-string o)))
-
-#+openbookstore
-(defmethod print-record ((o place))
-  (or (name o)
-      (princ-to-string o)))
-
-#+openbookstore
-(defmethod print-record ((o shelf))
-  (name o))
 
 (defgeneric print-slot (o slot)
   (:documentation "String representation of this object slot to be shown on the record view page.
 
-  It is usually the slot name, but in case of related columns, we need to return a string representing this column, instead of the unredeable object representation.
+  By default, we call SLOT-VALUE and,
+  if we got a related object, we strip the #< and > parts of the object representation.
 
-  To render HTML, use `render-slot'.
+  To render HTML and to have more control on the rendering, use `render-slot'.
 
-  Example:
+  Example: specialize methods for your database models like so:
 
-  (slot-value *some-book* 'shelf) ;; => #<SHELF 3 - Littérature>
+  (defmethod mito-admin::print-slot (o (slot (eql 'tags)))
+    ;; user friendly, coma-separated list of tags
+    ;; to represent a many-to-many relationship.
+    (when o
+      (str:join \", \" (mapcar #'name (tags o)))))
 
-  but the object representation isn't good for a user-level view page, not considering the fact that the #<…> won't show up in some HTML. What we want is:
-
-  (print-slot *some-book* 'shelf) ;; => \"Littérature\"
-
-  Specialize methods for your database models like so:
-
-  (defmethod ((obj book) (slot (eql 'field-name)))
-    (when obj
-      (access:accesses obj slot 'related-field-name)))
 
   Beware: this method is called by `slot-value?', so don't call it here.
-
-  note: we strip the #< and > parts of the object representation for now, let's see in usage.
  ")
+  ;; DEVEL: in our app, what to print is usually the slot name.
+  ;; But in case of related columns, we need to return a string representing this column, instead of the unreadable object representation.
   (:method (o slot)
     (when (and o (slot-boundp o slot))
       (str:replace-using (list "#<" ""
@@ -196,32 +192,24 @@
                          (princ-to-string
                           (slot-value o slot))))))
 
-#+openbookstore
-(defmethod print-slot (o (slot (eql 'shelf)))
-  (when o
-    (access:accesses o slot 'name)))
-
-;; or simply use pprint for a class object?!
-
-
 #+(or)
-(print-slot (mito:find-dao 'book :id 109) 'shelf)
+(print-slot (mito:find-dao 'cosmo-admin-demo::book :id 9) 'cosmo-admin-demo::shelf)
 
 (defun slot-value? (o slot)
   "Print this object's slot value.
 
-  The slot can be either a symbol (as with cl:slot-value) but also a slot object (as from the MOP).
+  Contrary to CL:SLOT-VALUE, don't fail if the slot isn't bound aka doesn't exist.
 
-  Contrary to cl:slot-value, don't fail if the slot isn't bound aka doesn't exist.
+  In addition, the slot can be either a symbol (as with CL:SLOT-VALUE) but also a slot object (as from the MOP).
 
   o : class symbol or Mito record.
   slot: slot-definition symbol or object (MOP)."
-  ;; (log:info *package* o slot (slot-value o slot))
-  ;; (log:info o)  ;; silly. Without it we won't get the shelf.
-  ;; (describe o)
+  ;; (log:info o)  ;; silly. Without it we won't get the shelf. NB <2026-04-11>: reload objects after edit.
   (cond
     ((null o)
-     (error "slot-value? object should not be null"))
+     (error "object should not be null"))
+
+    ;; related column?
     ((and (symbolp slot)
           ;; (symbolp o) ;; I saw this called with a Mito object. Correct?
           ;;
@@ -238,37 +226,58 @@
      (print-slot o slot))
     ;; that's just less natural to call:
     ;; (print-record (slot-value o slot)))
+
+    ;; nomal case: slot is bound.
     ((and (symbolp slot)
           (slot-boundp o slot))
-     (log:debug "slot ~a is bound in ~a" slot o)
      (slot-value o slot))
+
+    ;; slot is unbound,
+    ;; so surely a many-to-many relation
+    ;; (although is that still necessary for them? Surely for the defaults <2026-04-11>)
+    ;; OR
+    ;; the object was not saved to the DB, so a related field such as SHELF-ID
+    ;; will NOT be bound.
     ((and (symbolp slot)
           (not (slot-boundp o slot)))
      (log:debug "slot ~a is unbound in ~a. Try funcall-ing the slot symbol" slot o)
-     ;; XXX: if slot as a function is bound, call it. Must be with the Fully Qualified Package.
-     ;; see why (collect-fields-values *COOKBOOK* '(TAGS))
-     ;; doesn't return any tags.
-     ;; This does:
+     ;; If slot as a function is bound, call it.
+     ;; When testing manually, don't forget fully-qualified packages ;)
      ;; (mito-admin::collect-fields-values *COOKBOOK* '(COSMO-ADMIN-DEMO::TAGS))
-     ;; (in uppercase of course).
-     ;;
-     ;; with-app didn't help?
+     ;; => call the #'tags function. Must be user-defined.
      (when (fboundp slot)
-       (funcall slot o))
-     )
+       (funcall slot o)))
+
+    ;; slot is not a symbol,
+    ;; so surely a MOP object.
     ((not (symbolp slot))
      (let ((name (slot-name slot)))
-       (log:debug "last case: slot-boundp avec " o slot name)
+       (log:debug "slot-value? last case: slot is not a symbol: " o slot name)
+
+       ;; back to normal: recurse? (<2026-04-11>)
        (cond
          ((and name (slot-boundp o name))
           (slot-value o name))
+
          ((and name (fboundp name))
           ;; with a many 2 many, such as book tags: name = TAGS and the slot isn't bound.
+          ;; (<2026-04-11> although that should depend of its initform ?)
           ;;
           ;; It is possible TAGS is rendered earlier, see beginning of function.
           (log:debug "the slot named ~a isn't bound, but we found a function bound with the same name => we are probably on a many-to-many relation with an intermediate table. We FUNCALL this function to get records." name)
           (let ((res (funcall name o)))
             res))
+
+         ;; symbol is unbound: it's surely a field like SHELF-ID for an object that was not
+         ;; saved to the database.
+         ;; How do we know that?
+         ;; The ID field is also unbound.
+         ((and (not (slot-boundp o name))
+               (not (exists-in-db o)))
+          ;; check earlier?
+          (log:debug "the slot ~a is unbound, but it seems this record wasn't saved in DB yet. Return nil" name)
+          nil)
+
          (t
           (error "There is no function bound to ~a for a many2many relation. What shall we do? Specializing the PRINT-SLOT method might help. object is ~a" name o)))))
     (t
@@ -276,15 +285,15 @@
 
 #++
 (let ((book (mito:find-dao 'cosmo-admin-demo::book :id 1)))
-  (slot-value? book 'COSMO-ADMIN-DEMO::shelf))
+  (slot-value? book 'cosmo-admin-demo::shelf))
 
 #+test-cosmo-admin-demo
 (fiveam:def-test test-slot-value? ()
   (let ((book (mito:find-dao 'cosmo-admin-demo::book :id 2))
-        (shelf nil)
-        (tags nil))
-    (setf shelf (slot-value? book 'COSMO-ADMIN-DEMO::shelf))
-    (format t "shelf of ~a is: ~a" book shelf)
+        shelf
+        tags)
+    (setf shelf (slot-value? book 'cosmo-admin-demo::shelf))
+    (format t "~&shelf of ~a is: ~a~&" book shelf)
     (fiveam:is (str:non-blank-string-p shelf))
 
     (setf tags (slot-value? book 'COSMO-ADMIN-DEMO::tags))
@@ -292,15 +301,20 @@
     ;; specialized for this slot.
     ;; In that case we get a string, comma-separated list of tags.
     ;; or we try calling a function of the same name.
-    (format t "tags of ~a is: ~s" book tags)
+    (format t "~&tags of ~a is: ~s~&" book tags)
     (fiveam:is (str:non-blank-string-p tags))
     ))
 
 #++
-(mapcar (^ (slot) (slot-value? p slot)) slots)
-;; (NIL NIL "clos introspection" NIL NIL "10k" NIL NIL NIL NIL NIL NIL NIL NIL NIL)
+(mapcar (lambda (slot) (slot-value? p slot)) slots)
+;; ("clos introspection" NIL NIL … "10k" NIL)
 
+;;;
+;;; Devel util:
+;;;
 (defun print-instance-slots (o &key (stream t))
+  "For devel purposes: print the list of all slots with their value, as per SLOT-VALUE?."
+  ;; This is a helper to quickly check the results of SLOT-VALUE?
   (let* ((class (class-of o))
          (slots (mopp:class-slots class)))
     (loop for slot in slots
@@ -315,22 +329,17 @@
 ;; MITO.DAO.MIXIN::UPDATED-AT (SYMBOL) = NIL
 ;; MITO.DAO.MIXIN::SYNCED (SYMBOL) = NIL
 ;; MITO.DAO.MIXIN::ID (SYMBOL) = NIL
-;; DATASOURCE (SYMBOL) = NIL
-;; DETAILS-URL (SYMBOL) = NIL
 ;; TITLE (SYMBOL) = "clos introspection"
 ;; TITLE-ASCII (SYMBOL) = NIL
-;; ISBN (SYMBOL) = NIL
-;; PRICE (SYMBOL) = "10k"
-;; DATE-PUBLICATION (SYMBOL) = NIL
-;; PUBLISHER (SYMBOL) = NIL
-;; PUBLISHER-ASCII (SYMBOL) = NIL
-;; AUTHORS (SYMBOL) = NIL
-;; AUTHORS-ASCII (SYMBOL) = NIL
 ;; SHELF (SYMBOL) = NIL
 ;; SHELF-ID (SYMBOL) = NIL
-;; COVER-URL (SYMBOL) = NIL
 ;; REVIEW (SYMBOL) = NIL
-;; NIL
+
+
+;;;
+;;; RENDER-SLOT: render with custom HTML according to the slot type,
+;;; the field widget, etc.
+;;;
 
 (defgeneric render-slot (object slot)
   (:documentation "Render a record's slot readibly.
