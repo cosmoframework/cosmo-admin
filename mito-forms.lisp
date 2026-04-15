@@ -379,19 +379,40 @@ but not (or null shelf) like with COL-TYPE.
 
 
 (defmethod render-widget (form field (widget (eql :select)) &key name record)
-  (let ((objects (mito:select-dao field)))
+  (when (and record
+             (not (slot-boundp record field)))
+    ;; Not bound, so slot-value will error out.
+    ;; This is normal after calling mito:find-dao, Mito avoids N+1 requests.
+    ;; TODO: We should get the slot readers and call them. Or else with Mito?
+    ;; see
+    ;; (mito.class:find-slot-by-name 'book 'shelf)
+    ;; (closer-mop:slot-definition-readers *)
+    ;; or
+    ;; expect field to be also the name of its accessor (as we do).
+    (log:warn " ****** slot ~a is not bound in this record. Let's print the record and hope you call the field's accessor in your print-object method. We're working on it." field)
+    (log:info record))
+
+  (let* ((objects (mito:select-dao field))
+         (record-field (when record
+                         (slot-value record field)))
+         (id (when record-field
+               (handler-case (mito:object-id record-field)
+                 (error (c)
+                   (if *catch-errors*
+                       (error c)
+                       (log:error "error getting the object id in record ~s for field ~s: ~s" record field c)))))))
     (log:info "caution: we expect ~a objects to have an ID and a NAME field" field)
     (render-app-template *template-select-input* nil
                          :name (or name field)
                          :options objects
                          :record record
-                         :selected-option-id (ignore-errors
-                                              (mito:object-id (slot-value record field)))
+                         :selected-option-id id
                          :empty-choice t
                          :empty-choice-label (format nil "-- choose a ~a… --"
                                                      (str:downcase field))
                          :label field
                          :select-id (format nil "~a-select" (str:downcase field)))))
+
 
 
 ;;;
@@ -619,7 +640,7 @@ but not (or null shelf) like with COL-TYPE.
 (defun collect-slot-inputs (form fields &key record values)
   "Return an alist of field names and their values.
 
-  Called from save-record.
+  Called from create-record, save-record, edit-record.
 
   Example: ((:name :TITLE :html <html>) (:name :SHELF :html <html>))
 
@@ -1447,6 +1468,11 @@ Works:
   (:method (table id)
     (let* ((form (make-form table))
            (fields (form-fields form))
+           ;; Getting a record should use the necessary :include to get related columns.
+           ;; (with select-dao)
+           ;; Otherwise, 'shelf is not bound to the record,
+           ;; and it gets bound when we ask for it (log, break and print, etc).
+           ;; See issue in render-widget for :select.
            (record (mito:find-dao table :id id))
            (inputs (collect-slot-inputs form fields :record record)))
       (render-app-template *template-admin-create-record* nil

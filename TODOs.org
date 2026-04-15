@@ -43,9 +43,9 @@ Create:
           book AND selecting many tags correctly creates the new
           record and its tags relations.
           - [X] commit working sheet
-          - [ ] big cleanup
           - no, we can't create a new tag on the fly on a new book
             form, and not the goal. We'd need sub-forms.
+          - [ ] big cleanup
         - [X] make the endpoint generic
           - [X] record m2m relations with a :constructor function
           - [X] make the /api/tags/ route generic for other models
@@ -53,6 +53,8 @@ Create:
         - but we can create a function by the same name of the slot
           and call it to get values (tags slot, tags function to get a
           record's tags, and that's a good start).
+        - [ ] Maybe use Mito's new define-accessor?
+          https://github.com/fukamachi/mito/?tab=readme-ov-file#defining-one-to-many-and-many-to-many-relationship-accessors
   - [X] form handling
     - [X] form validation
       - [X] basics
@@ -63,6 +65,8 @@ Create:
       - [X] date field
       - [X] select (such as shelf, currently rendered with a
         field-input (renamed to render-form-field) method. We'd like to have a shorter default.
+      - [ ] <2026-04-15> edit record: she shelf must be bound
+        somehow on the record we edit. See our notes.
       - [X] :select2 is a proper widget choice with two required
         parameters (could lower to 1 and maybe to 0).
       - [X] :select2 is inferred as soon as we registered a
