@@ -56,6 +56,7 @@ to join them with another filter."
 ;; You don't imagine the time I needed to figure this out ;) (years ago as a Lisp newcomer, but still)
 
 (defun select-query-by-fields (table q fields &key offset limit)
+  ;;XXX: don't use offset
   (let* ((order-by '(:desc :id))
          (fields (uiop:ensure-list fields))
          (search-field :name)

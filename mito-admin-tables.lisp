@@ -51,6 +51,7 @@
   "Default page size when listing records.")
 
 (defun table-records (table &key (page 1) (page-size *page-size*))
+  ;; XXX: don't use offset.
   (let ((offset (* (1- page) page-size)))
     (mito:select-dao table
       (sxql:order-by (:desc :created-at))

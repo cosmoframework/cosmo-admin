@@ -73,6 +73,7 @@ Create:
         many-to-many relation with REGISTER-M2M.
       - [ ] more input types and widgets: datetime, datetime-local, checkbox,
         email, image, url, week, password…
+      - [ ] use =value= and =errors= for all widgets in =render-widget=.
   - [ ] form handling (next)
     - [ ] subforms (create a new shelf in the card form)
     - [ ] client-side validation

@@ -265,12 +265,6 @@ but not (or null shelf) like with COL-TYPE.
   (declare (ignorable it))
   (print "ok!"))
 
-#+openbookstore
-(defmethod widgets ((form book-form))
-  ;; Here we don't use another class to not bother with special :widget slots and a metaclass…
-  (dict 'review (list :widget :textarea :validator #'validate-ok)
-        'date-publication (list :widget :datetime-local)))
-
 ;; so, an "accessor":
 (defun input-field-widget (form field)
   ;; We used the access library:
@@ -295,6 +289,35 @@ but not (or null shelf) like with COL-TYPE.
 (input-field-widget (make-form 'book) 'review)
 ;; :TEXTAREA
 
+(defgeneric print-widgets (form)
+  (:documentation "For each field, print the HTML input widget we'll use.
+
+A developer utility.
+
+Example:
+
+  (mito-admin::print-widgets 'book-form)
+
+Widgets used for a #<BOOK-FORM {120643B5E3}> :
+TITLE                -> :TEXT
+SHELF                -> :SELECT
+TAGS                 -> :SELECT2
+COVER-URL            -> :TEXT
+REVIEW               -> :TEXTAREA
+READ-DATE            -> :DATE
+")
+  (:method (form)
+    (print-widgets (make-instance form))))
+
+(defmethod print-widgets ((form form))
+  (loop :initially (format t "~&Widgets used for a ~a :~&" form)
+        for field in (form-fields form)
+        ;; for a better ascii table: cl-ansi-term.
+        do
+           (multiple-value-bind (widget source)
+               (find-widget form field)
+             (format t "~& ~20a =~(~15a~) -> ~s" field source widget))))
+
 
 ;; Define forms.
 ;;
@@ -302,7 +325,7 @@ but not (or null shelf) like with COL-TYPE.
 ;; The developer would choose a widget type for each form field
 ;; (with widgets) and let render-widget do its job without noticing.
 ;; The method render-form-field first can also be subclassed to render custom HTML.
-(defgeneric render-widget (form field widget &key name record)
+(defgeneric render-widget (form field widget &key name record errors value)
   (:documentation "Return HTML to render a widget given a form, a field name (symbol), a widget type (keyword).
 
   The user simply chooses the widget type with WIDGETS
@@ -338,26 +361,41 @@ but not (or null shelf) like with COL-TYPE.
   return an error
 
   See also `render-form-field'.")
-  (:method (form field widget &key name record)
-    (declare (ignorable form field name record))
+  (:method (form field widget &key name record errors value)
+    (declare (ignorable form field name record errors value))
     (error "the form widget ~a is not implemented. You can specialize RENDER-WIDGET and also RENDER-FORM-FIELD." widget)))
 
-(defmethod render-widget (form field (widget (eql :date)) &key name record)
-  (declare (ignorable name record))
-  (format nil "<div class=\"field\">
-<label class=\"label\"> ~a </label>
- <div class=\"control\">
-  <input type=\"date\" name=\"~a\" class=\"input\" ~a >
-  </input>
-</div>
-</div>"
-          field field
-          (if record
-              (format nil "value=\"~a\"" (short-date-yyyy-mm-dd
-                                          (slot-value? record field)))
-              "")))
+;; TODO: for all render-widget methods, use errors and value.
 
-(defmethod render-widget (form field (widget (eql :datetime-local)) &key name record)
+(defmethod render-widget (form field (widget (eql :text)) &key name record errors value)
+  (declare (ignorable name))
+  (format nil "<div class=\"field\">
+         <label class=\"label\"> ~a </label>
+         <div class=\"control\">
+           <input name=\"~a\" class=\"input\" type=\"text\" ~a> </input>
+         </div>
+          ~a
+        </div>"
+          field
+          field
+          (cond
+            (record
+             (format nil "value=\"~a\"" (slot-value? record field)))
+            (value
+             (format nil "value=\"~a\"" value))
+            (t
+             ""))
+          ;; XXX: use templates to render those fields. It gets messy with errors.
+          (if errors
+              (with-output-to-string (s)
+                (loop for error in errors
+                      do (format s "<p class=\"help is-danger\"> ~a </p>" error)))
+              "")
+          ))
+
+
+
+(defmethod render-widget (form field (widget (eql :datetime-local)) &key name record errors value)
   (declare (ignorable name record))
   (format nil "<div class=\"field\">
 <label class=\"label\"> ~a </label>
@@ -366,7 +404,7 @@ but not (or null shelf) like with COL-TYPE.
 </div>
 </div>" field field))
 
-(defmethod render-widget (form field (widget (eql :textarea)) &key name record)
+(defmethod render-widget (form field (widget (eql :textarea)) &key name record errors value)
   (declare (ignorable name record))
   (format nil "<div class=\"field\">
 <label class=\"label\"> ~a </label>
@@ -378,7 +416,7 @@ but not (or null shelf) like with COL-TYPE.
 </div>" field field (if record (slot-value record field) "")))
 
 
-(defmethod render-widget (form field (widget (eql :select)) &key name record)
+(defmethod render-widget (form field (widget (eql :select)) &key name record errors value)
   (when (and record
              (not (slot-boundp record field)))
     ;; Not bound, so slot-value will error out.
@@ -467,7 +505,7 @@ but not (or null shelf) like with COL-TYPE.
   (record-options-function nil 'tags))
 
 
-(defmethod render-widget (form field (widget (eql :select2)) &key name record)
+(defmethod render-widget (form field (widget (eql :select2)) &key name record errors value)
   (declare (ignorable name))
   ;; See the demo for an example and more comments.
   ;;
@@ -508,9 +546,6 @@ but not (or null shelf) like with COL-TYPE.
                             )))
 
 #+(or)
-(mito-admin::render-widget (make-instance 'cosmo-admin-demo::book-form) 'cosmo-admin-demo::shelf :select)
-
-#+(or)
 (with-app (*app-package*)
   (mito-admin::render-widget (make-instance 'cosmo-admin-demo::book-form) 'tags :select2))
 
@@ -535,6 +570,67 @@ but not (or null shelf) like with COL-TYPE.
 ;;;
 ;;; Rendering a form.
 ;;;
+
+(defun find-widget (form field)
+  "Return a symbol representing the HTML input widget we are going to use for this field.
+
+  If the field is found in the user configuration WIDGETS, return it.
+  Otherwise:
+    - for many-to-many fields, use a :select2
+    - for a simple related column, use a :select
+    - then, use the better of a :textarea, a :date…
+    - the fallback is a text field.
+
+  Get a summary of what we'll use for this form's fields with PRINT-WIDGETS."
+  ;; devel: mmh if we override render-form-field, we won't see it here.
+  (cond
+
+    ;; We find a widget configured for this input field:
+    ;; call RENDER-WIDGET.
+    ((not (null (input-field-widget form field)))
+     (values
+      (input-field-widget form field)
+      :computed))
+
+    ;; OK, so now the developer didn't choose a widget for this form field:
+    ;; we'll have to guess.
+    ;; And so:
+    ;; - for a many-to-many column that we declared manually with REGISTER-M2M,
+    ;;   use a :select2.
+    ((find-m2m-by-model-and-slot-name (form-model form) field)
+     (values
+      :select2
+      :many-to-many))
+
+    ;; - for a one-to-one related column, use a SELECT.
+    ((field-is-related-column (form-model form) field)
+     (values
+      :select
+      :one-to-many))
+
+    ;; column type :text -> use a :textarea.
+    ((equal :text (field-type (form-model form) field))
+     (values
+      :textarea
+      :text))
+
+    ;; :timestamp -> :date widget
+    ;; To have a :datetime, we should set its widget.
+    ((equal :timestamp (field-type (form-model form) field))
+     (values
+      :date
+      :timestamp))
+
+    ;;
+    ;; We didn't guess much :p For later.
+    ;;
+
+    ;; Otherwise we simply use a text input.
+    (t
+     (values
+      :text
+      :default)
+     )))
 
 (defgeneric render-form-field (form field &key record errors value)
   (:documentation "Return HTML for this form field's input. By default, it is a text input.
@@ -566,72 +662,11 @@ but not (or null shelf) like with COL-TYPE.
 ")
   (:method (form field &key record errors value)
     (declare (ignorable form))
-    (cond
-
-      ;; We find a widget configured for this input field:
-      ;; call RENDER-WIDGET.
-      ((not (null (input-field-widget form field)))
-       (render-widget form field (input-field-widget form field)
-                      :record record))
-
-      ;; OK, so now the developer didn't choose a widget for this form field:
-      ;; we'll have to guess.
-      ;; And so:
-      ;; - for a many-to-many column that we declared manually with REGISTER-M2M,
-      ;;   use a :select2.
-      ((find-m2m-by-model-and-slot-name (form-model form) field)
-       (render-widget form field :select2
-                      :name field
-                      :record record))
-
-      ;; - for a one-to-one related column, use a SELECT.
-      ((field-is-related-column (form-model form) field)
-       (render-widget form (field-is-related-column (form-model form) field) :select
-                      :name field
-                      :record record))
-
-      ;; column type :text -> use a :textarea.
-      ((equal :text (field-type (form-model form) field))
-       (render-widget form field :textarea
-                      :name field
-                      :record record))
-
-      ;; :timestamp -> :date widget
-      ;; To have a :datetime, we should set its widget.
-      ((equal :timestamp (field-type (form-model form) field))
-       (render-widget form field :date
-                      :name field
-                      :record record))
-
-      ;;
-      ;; We didn't guess much :p For later.
-      ;;
-
-      ;; Here we simply use a text input.
-      (t
-       (format nil "<div class=\"field\">
-         <label class=\"label\"> ~a </label>
-         <div class=\"control\">
-           <input name=\"~a\" class=\"input\" type=\"text\" ~a> </input>
-         </div>
-          ~a
-        </div>"
-               field
-               field
-               (cond
-                 (record
-                  (format nil "value=\"~a\"" (slot-value? record field)))
-                 (value
-                  (format nil "value=\"~a\"" value))
-                 (t
-                  ""))
-               ;; XXX: use templates to render those fields. It gets messy with errors.
-               (if errors
-                   (with-output-to-string (s)
-                     (loop for error in errors
-                           do (format s "<p class=\"help is-danger\"> ~a </p>" error)))
-                   "")
-               )))))
+    (let ((widget (find-widget form field)))
+      (render-widget form field widget
+                     :name field
+                     :record record
+                     :errors errors))))
 
 #++
 (render-form-field (make-instance 'cosmo-admin-demo::book-form) 'cosmo-admin-demo::review)
@@ -1446,6 +1481,8 @@ This fails:
 
 => exclude relational columns for now.
 
+
+DEVEL: use a test DB ;)
 
 Works:
 (apply #'make-instance 'cosmo-admin-demo::book (alexandria:flatten

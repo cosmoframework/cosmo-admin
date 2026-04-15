@@ -33,6 +33,7 @@
 ;; How to render book fields.
 ;;
 (defmethod mito-admin::print-slot (o (slot (eql 'shelf)))
+  ;; <2026-04-11> just call print-record on the shelf ?!
   (when o
     (access:accesses o slot 'name)))
 
