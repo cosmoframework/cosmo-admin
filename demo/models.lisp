@@ -170,13 +170,15 @@ Error while parsing arguments to DESTRUCTURING-BIND:
     :col-type (or :text :null)
     :documentation "Let's write reviews about our favourite books.")
 
-   (read-date
-    :accessor read-date
-    :initarg :read-date
-    :initform nil
-    :type (or null number)
-    :col-type (or :null :timestamp)
-    :documentation "The day we finished this book.")
+   ;; <2026-04-15> deflating a null errors out:
+   ;; https://github.com/fukamachi/mito/discussions/163
+   ;; (read-date
+   ;;  :accessor read-date
+   ;;  :initarg :read-date
+   ;;  :initform nil
+   ;;  :type (or null number)
+   ;;  :col-type (or :null :timestamp)
+   ;;  :documentation "The day we finished this book.")
 
    )
 
