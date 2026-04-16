@@ -42,6 +42,7 @@
                :serapeum
                :str
                :trivial-backtrace
+               :find-port
                ;; :cl-slug
 
                ;; needed  only for inline snippets:

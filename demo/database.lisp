@@ -18,6 +18,12 @@
     ;; Mito doesn't help with retrieving the list of tables, does it?
     ))
 
+(defun in-memory-p (name)
+  (equalp #p":memory:" name))
+
+#+(or)
+(in-memory-p #p":memory:")
+
 (defun connect (&optional (db-name *db-name*))
   "Connect to the DB.
 
@@ -27,11 +33,14 @@
 
   XXX: we look for mito-admin/demo/db.db"
   ;; also use mito:*connection*
-  (let ((file (asdf:system-relative-pathname :cosmo-admin-demo
-                                             db-name))
+  (let ((file (if (in-memory-p db-name)
+                  db-name
+                  (asdf:system-relative-pathname :cosmo-admin-demo
+                                                 db-name)))
         (db-exists-p nil))
 
-    (when (uiop:file-exists-p db-name)
+    (when (or (in-memory-p db-name)
+              (uiop:file-exists-p db-name))
       (setf db-exists-p t))
 
     (log:info "Connecting to ~a ~&" file)
