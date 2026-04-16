@@ -15,8 +15,8 @@
 
   (uiop:format! t "~&Application started on http://localhost:~a/admin/~&" port))
 
-(defun call-with-test-app (fn &key wait)
-  (let ((port (find-port:find-port))
+(defun call-with-test-app (fn &key wait port)
+  (let ((port (or port (find-port:find-port)))
         (old-db-connection mito:*connection*)
         *server*)
 
@@ -39,7 +39,38 @@
       (format t "~&stopping the test server~&")
       (hunchentoot:stop *server*))))
 
-(defmacro with-test-app ((&key wait) &body body)
+(defmacro with-test-app ((&key wait (port (find-port:find-port))) &body body)
   `(call-with-test-app (lambda ()
                          ,@body)
-                       :wait ,wait))
+                       :wait ,wait
+                       :port ,port))
+
+;;;
+;;; Basic tests.
+;;;
+
+(fiveam:def-suite test-app)
+
+(fiveam:in-suite test-app)
+
+(fiveam:def-test test-basics ()
+  (let* ((port (find-port:find-port))
+         (url (format nil "http://localhost:~a/admin" port)))
+    (with-test-app (:port port)
+      (multiple-value-bind (body status response-headers)
+          (dex:get url)
+        (fiveam:is (equal 200 status)))
+      )
+
+    ;; testing our test: outside of the macro, our server is correctly stopped ;)
+    (fiveam:signals usocket:timeout-error
+      (multiple-value-bind (body status)
+          (dex:get url :connect-timeout 0.01)
+        (values)))
+    ))
+
+
+
+(defun main ()
+  (let ((res (fiveam:run! 'test-app)))
+    (termp:quit (if res 0 1))))
