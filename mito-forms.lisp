@@ -282,7 +282,16 @@ but not (or null shelf) like with COL-TYPE.
         :widget))
 
 (defun widget (form field)
-  "alias for input-field-widget lol let's see"
+  "Return the widget (keyword) configured for this form's field,
+  according a widget was configured with WIDGETS (optional).
+
+  If no custom widget was set, return NIL. Then, the caller will use a default.
+
+  Example:
+
+    :select2, :datetime-local, etc
+
+  alias for input-field-widget lol let's see"
   (input-field-widget form field))
 
 #+(or)
@@ -393,16 +402,34 @@ READ-DATE            -> :DATE
               "")
           ))
 
+(defmethod render-widget (form field (widget (eql :date)) &key name record errors value)
+  (declare (ignorable name))
+  (let ((val (if record (slot-value? record field) value)))
+    (format nil "<div class=\"field\">
+    <label class=\"label\"> ~a </label>
+     <div class=\"control\">
+      <input type=\"date\" name=\"~a\" class=\"input\" ~a> </input>
+    </div>
+    </div>" field field (if val
+                            (format nil "value=\"~a\"" (short-date-yyyy-mm-dd val))
+                            ""))))
 
 
 (defmethod render-widget (form field (widget (eql :datetime-local)) &key name record errors value)
-  (declare (ignorable name record))
-  (format nil "<div class=\"field\">
-<label class=\"label\"> ~a </label>
- <div class=\"control\">
-  <input type=\"datetime-local\" name=\"~a\" class=\"input\"> </input>
-</div>
-</div>" field field))
+  ;; similar as :date.
+  (declare (ignorable name))
+  (error "Using a :datetime-local widget is currently not possible because of local-time:parse-timestring not parsing the format returned by a browser. We have a pending pull request.")
+  #++
+  (let ((val (if record (slot-value? record field) value)))
+    (log:info "--------------> :datetime-local " val)
+    (format nil "<div class=\"field\">
+    <label class=\"label\"> ~a </label>
+     <div class=\"control\">
+      <input type=\"datetime-local\" name=\"~a\" class=\"input\" ~a> </input>
+    </div>
+    </div>" field field (if val
+                            (format nil "value=\"~a\"" (short-date-yyyy-mm-dd val))
+                            ""))))
 
 (defmethod render-widget (form field (widget (eql :textarea)) &key name record errors value)
   (declare (ignorable name record))

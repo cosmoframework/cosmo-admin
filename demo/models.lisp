@@ -170,15 +170,20 @@ Error while parsing arguments to DESTRUCTURING-BIND:
     :col-type (or :text :null)
     :documentation "Let's write reviews about our favourite books.")
 
-   ;; <2026-04-15> deflating a null errors out:
-   ;; https://github.com/fukamachi/mito/discussions/163
-   ;; (read-date
-   ;;  :accessor read-date
-   ;;  :initarg :read-date
-   ;;  :initform nil
-   ;;  :type (or null number)
-   ;;  :col-type (or :null :timestamp)
-   ;;  :documentation "The day we finished this book.")
+   ;; <2026-04-15> deflating a null timestamp errors out:
+   ;; https://github.com/fukamachi/mito/discussions/197 (fixed <2026-04-17>)
+   ;; in addition,
+   ;; to use a :datetime-local widget, we also need this local-time fix:
+   ;; https://github.com/dlowe-net/local-time/pull/138
+   ;; submitted on <2026-04-17>
+   ;; so, use a simple date input widget for now. This works.
+   (read-date
+    :accessor read-date
+    :initarg :read-date
+    :initform nil
+    :type (or null number)
+    :col-type (or :null :timestamp)
+    :documentation "The day we finished this book.")
 
    )
 

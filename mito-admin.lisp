@@ -207,7 +207,7 @@
   ;; (log:info o)  ;; silly. Without it we won't get the shelf. NB <2026-04-11>: reload objects after edit.
   (cond
     ((null o)
-     (error "object should not be null"))
+     (error "slot-value?'s object argument should not be null"))
 
     ;; related column?
     ((and (symbolp slot)
@@ -353,7 +353,8 @@
 
   We try to guess the best way to represent this slot:
   - if it's a :timestamp in the database (by FIELD-TYPE),
-    show a short string representation in the format YYYY-MM-DD HH:MM.
+    show a short string representation in the format YYYY-MM-DD
+   (following the default :date widget, not :datetime-local).
   - …
   - by default, simply print the slot-value (with SLOT-VALUE?) to a string inside a <DIV>.
 
@@ -379,16 +380,18 @@
     ;;
     (let* ((record-class-name (class-name (class-of object)))
            (field-type (field-type record-class-name slot))
-           (widget (input-field-widget record-class-name slot))
+           (widget (widget record-class-name slot))
            (value (slot-value? object slot)))
-      (declare (ignorable widget))
       (cond
         ;; If it's a Mito :timestamp, shall we render a date or datetime or… ?
         ;; Look at its widget.
         ((equal :timestamp field-type)
-         ;; (log:debug "render-slot: timestamp and widget is: ~s" widget)
          (if value
-             (short-timestamp value)
+             (case widget
+               (:datetime-local
+                (short-timestamp value))
+               (t
+                (short-date-yyyy-mm-dd value)))
              ""))
 
         (t
