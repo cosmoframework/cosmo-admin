@@ -44,11 +44,19 @@
 ;;
 ;; How to render book fields.
 ;;
+;; The other simple fields like read-date or review are automatic,
+;; the related columns like shelf and tags (a many-to-many relationship) are also
+;; correctly printed,
+;; because SHELF and TAGS have a NAME slot, which is used for the presentation.
+
+
+#+(or)
 (defmethod mito-admin::print-slot (o (slot (eql 'shelf)))
   ;; <2026-04-11> just call print-record on the shelf ?!
   (when o
     (access:accesses o slot 'name)))
 
+#+(or)
 (defmethod mito-admin::print-slot (o (slot (eql 'tags)))
   "User-friendly view of comma-separated tags when viewing a book record."
   (when o

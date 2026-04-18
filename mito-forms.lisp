@@ -902,7 +902,7 @@ READ-DATE            -> :DATE
 (defun field-is-related-column (model field)
   "Check if this field (symbol) is a related DB column of our model, and not a simple field.
 
-  NOTE: the check is not totally automatic yet. It looks like we could though.
+  NOTE: the check is not totally automatic yet because we rely on *tables*. It looks like we could though.
 
   The Mito table-column-type of this field (symbol) is a DB table that is listed in our *tables*.
 

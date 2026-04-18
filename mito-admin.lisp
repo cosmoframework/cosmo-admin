@@ -181,8 +181,11 @@
 (defgeneric print-slot (o slot)
   (:documentation "String representation of this object slot to be shown on the record view page.
 
-  By default, we call SLOT-VALUE and,
+  In case the slot refers to a related object,
+  we try to call a TITLE or a NAME accessor on it,
   if we got a related object, we strip the #< and > parts of the object representation.
+
+  As a fallback, called for non-relational columns, we call SLOT-VALUE.
 
   To render HTML and to have more control on the rendering, use `render-slot'.
 
@@ -200,11 +203,22 @@
   ;; DEVEL: in our app, what to print is usually the slot name.
   ;; But in case of related columns, we need to return a string representing this column, instead of the unreadable object representation.
   (:method (o slot)
-    (when (and o (slot-boundp o slot))
-      (str:replace-using (list "#<" ""
-                               ">" "")
-                         (princ-to-string
-                          (slot-value o slot))))))
+    (if (and o (slot-boundp o slot))
+      (let* ((relation (slot-value o slot))
+             (title/name (ignore-errors
+                          (or (call-app-method "TITLE" relation)
+                              (call-app-method "NAME" relation)))))
+
+        (or title/name
+            (str:trim
+             (ppcre:regex-replace "{.*}"
+                                  (str:replace-using (list "#<" ""
+                                                           ">" "")
+                                                     (princ-to-string
+                                                      (slot-value o slot)))
+                                  ""))))
+      (values nil
+              (format nil "slot ~a is unbound in ~a. Try using slot-value?" slot o)))))
 
 #+(or)
 (print-slot (mito:find-dao 'cosmo-admin-demo::book :id 9) 'cosmo-admin-demo::shelf)
