@@ -230,6 +230,16 @@
 
   In addition, the slot can be either a symbol (as with CL:SLOT-VALUE) but also a slot object (as from the MOP).
 
+  If the slot is a related column (including a many-to-many), it is possible the slot
+  is currently unbound in the object (because Mito doesn't query related fields by default
+  with mito:find-dao, by fear of N+1 issues).
+  We try to get a readable value by binding this slot by assuming an accessor of the same name exists.
+
+  Example: a book has a shelf slot, defined with a \"shelf\" accessor.
+  This allows binding the shelf and calling PRINT-RECORD on this shelf which, in turn,
+  will try to infer a readable name from a TITLE or a NAME field.
+
+
   o : class symbol or Mito record.
   slot: slot-definition symbol or object (MOP)."
   ;; (log:info o)  ;; silly. Without it we won't get the shelf. NB <2026-04-11>: reload objects after edit.
@@ -250,8 +260,18 @@
                                    slot))
      ;; If the PRINT-SLOT method for TAGS wasn't defined
      ;; we would catch this case below, when looking for the fboundp TAGS.
-     ;; (log:debug "render column with PRINT-SLOT for ~a" slot)
-     (print-slot o slot))
+     ;; (log:info "render column with PRINT-SLOT " slot (funcall slot o))
+     ;; <2026-04-18> We see if a SHELF / TAGS accessor exists,
+     ;; then print-record looks for its title or name slot,
+     ;; or calls its specialized method.
+     ;; In the case of a many-to-many, we concatenate the many results into one string.
+     (let ((accessor-value (ignore-errors
+                            (str:join ", "
+                                      (mapcar #'print-record
+                                              (uiop:ensure-list
+                                               (funcall slot o)))))))
+       (or accessor-value
+           (print-slot o slot))))
     ;; that's just less natural to call:
     ;; (print-record (slot-value o slot)))
 

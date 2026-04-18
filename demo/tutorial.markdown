@@ -62,21 +62,24 @@ Displaying a record's fields is normally all inferred.
 You shouldn't have to define anything else.
 
 It works for many-to-many fields, if and only if a function of the
-same name of the field returns the expected objects.
+same name of the field returns the related objects.
 
-Example: a book has a `tags` field (class slot), and a `tags` function
+Example: a book has a `tags` field (class slot), and a `tags` function or method
 that does the right database query and returns a list of `tag`
 objects. Then, the default `print-slot` method returns a list of
 strings to represent the tags, given their `print-object`
 representation.
 
+This `print-object` method tries to use a `title` or a `name`
+column if they are present, which they are in our demo.
+
 methods at play:
 
-`mito-admin::slot-value?`: return bare values. You don't have to touch it.
+`mito-admin::slot-value?`: returns bare values. You don't have to touch it.
 
-`mito-admin::print-slot`: return strings. You can specialize it for your fields.
+`mito-admin::print-slot`: returns a string. You can specialize it for your fields.
 
-`mito-admin::render-slot`: return custom HTML. You can specialize it.
+`mito-admin::render-slot`: returns custom HTML. You can specialize it.
 
 You can specialize one of these methods on your class, and on one of
 its slots. For example:

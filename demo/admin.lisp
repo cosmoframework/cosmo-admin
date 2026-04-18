@@ -42,8 +42,21 @@
       (clean-print-object (princ-to-string o))))
 
 ;;
-;; How to render book fields.
+;; How to render book fields on a record's view page.
 ;;
+
+;; There is one field we'd like to show differently:
+;; the cover URL should be rendered as a URL.
+;; For this, we can specialize the RENDER-SLOT method.
+
+(defmethod mito-admin::render-slot ((obj book) (slot (eql 'cover-url)))
+  "A book cover URL must be a <a> tag with an href."
+  (let ((val (or (mito-admin::slot-value? obj slot)
+                 "")))
+    (if (str:non-blank-string-p val)
+        (format nil "<a href=\"~a\"> ~a </a>" val val)
+        "")))
+
 ;; The other simple fields like read-date or review are automatic,
 ;; the related columns like shelf and tags (a many-to-many relationship) are also
 ;; correctly printed,
@@ -62,6 +75,7 @@
   (when o
     (str:join ", " (mapcar #'name (tags o)))))
 
+#+(or)
 (defmethod mito-admin::render-slot ((obj book) (slot (eql 'title)))
   "We simply render a book title in a div."
   (format nil "<div> ~a </div>"
@@ -69,14 +83,7 @@
               (slot-value obj slot)
               "")))
 
-(defmethod mito-admin::render-slot ((obj book) (slot (eql 'cover-url)))
-  "A book cover URL must be a <a> tag with an href."
-  (let ((val (or (mito-admin::slot-value? obj slot)
-                 "")))
-    (if (str:non-blank-string-p val)
-        (format nil "<a href=\"~a\"> ~a </a>" val val)
-        "")))
-
+#+(or)
 (defmethod mito-admin::render-slot ((obj book) (slot (eql 'shelf)))
   "Here we just represent a shelf with a string.
   It could be more complex HTML. For example the edit widget is a select.
@@ -90,6 +97,7 @@
 #++
 (render-slot p 'title)
 
+#+(or)
 (defmethod mito-admin::render-slot ((obj book) (slot (eql 'tags)))
   ;; this is also inferred in collect-fields-values by slot-value?
   ;; Could this be inferred in base render-slot too?
