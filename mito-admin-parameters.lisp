@@ -22,3 +22,14 @@
    "
   ;; We then use find-package.
   (setf *app-package* name))
+
+(defun app-name ()
+  "Print the *app-package* keyword as a readable string.
+
+  Example:
+
+    :my-app => \"my app\""
+  (str:downcase
+   (str:replace-all
+    "-" " "
+    (princ-to-string *app-package*))))

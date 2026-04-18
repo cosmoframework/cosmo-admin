@@ -48,18 +48,18 @@
 
       ;; Currently we don't use Djula's *template-package* but stay aware of it
       ;; for dot notation like {{ book.print-record }} (prefer filters they are simpler).
-      (djula:render-template* *admin-record* nil
-                              ;; :fields fields
-                              :fields fields/values
-                              ;; :rendered-fields rendered-fields
-                              :rendered-fields rendered-fields/values
-                              :table table
-                              :tables (tables)
-                              :record record
-                              ;; debug
-                              :raw raw
-                              :debug (url-parameter "debug")
-                              )
+      (render-app-template *admin-record* nil
+                           ;; :fields fields
+                           :fields fields/values
+                           ;; :rendered-fields rendered-fields
+                           :rendered-fields rendered-fields/values
+                           :table table
+                           :tables (tables)
+                           :record record
+                           ;; debug
+                           :raw raw
+                           :debug (url-parameter "debug")
+                           )
       )))
 
 (defgeneric delete-record (table id &key params &allow-other-keys)

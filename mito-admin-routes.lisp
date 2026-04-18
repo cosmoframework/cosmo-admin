@@ -53,10 +53,12 @@
   - current-user
   - current-user-roles
   - request-uri
+  - *app-package* as a readable string (for the templates' title)
 
   The Djula templates are rendered inside the mito-admin package context, so than it can access the print-record methods, and all."
   (let ((template-arguments
           (list*
+           :app-name (app-name)
            :current-user (mito-admin-auth-web/v1::current-user)
            :current-user-roles (mapcar #'string-downcase
                                        (can:user-roles
