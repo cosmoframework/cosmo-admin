@@ -8,23 +8,35 @@
 ;; This is needed to solve the issue of finding a 'book symbol across packages:
 (mito-admin:register-app :cosmo-admin-demo)
 
-;;; How should we print those objects to the user?
-;;; Typically, those appear as the title of a view page.
+;;; How should we print those BOOK and SHELF objects to the user?
+;;; Typically, those appear as the title of a view page,
+;;; and in the list of records / search results.
 ;;; Instead of seing the default #<OBJECT name>, we want to print the object's name,
 ;;; the book title etc.
 ;;; We don't want to rely on PRINT-OBJECT because its output is for a developer
 ;;; and it shows more stuff than needed.
+;;;
 ;;; So, we use the PRINT-RECORD method.
+;;; It first tries to call a TITLE method on the object,
+;;; then a NAME method,
+;;; and finally, as a fallback, in uses PRINT-OBJECT and removes the noise.
+
+;; So, for our application that does have the TITLE accessor for books
+;; and NAME for tags, we don't have to specialize any print-record.
+
+#+(or)
 (defmethod mito-admin::print-record ((o book))
   (or (title o)
       ;; and… just in case, print-object as it is,
       ;; (but remove the #< > of the lisp notation)
       (clean-print-object (princ-to-string o))))
 
+#+(or)
 (defmethod mito-admin::print-record ((o shelf))
   (or (name o)
       (clean-print-object (princ-to-string o))))
 
+#+(or)
 (defmethod mito-admin::print-record ((o tag))
   (or (name o)
       (clean-print-object (princ-to-string o))))

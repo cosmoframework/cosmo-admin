@@ -141,10 +141,22 @@
                          s)
       ""))
 
+(defun call-app-method (method-name o)
+  "Call method METHOD-NAME (string, downcase or upper case) on object, a DB record,
+  in the *app-package*.
+
+  Used to see if this record has a TITLE or a NAME, as a shortcut
+  before specializing PRINT-RECORD."
+  (ignore-errors
+   (let ((symbol (find-symbol (str:upcase method-name) *app-package*)))
+     ;; (find-method fn nil (list object-class) nil))))
+     (funcall symbol o))))
+
 (defgeneric print-record (o)
   (:documentation "Pretty print this record for end-users. Used everywhere in the admin: list of search results, the title of the record's view page, etc.
 
-  By default, it uses the print-object representation, but with the #< and the > stripped off.
+  By default, it first tries to call a TITLE accessor on the record, then a NAME accessor,
+  then, as a fallback, it uses the print-object representation, but with the #< and the > stripped off.
 
   If my print-object method prints this:
 
@@ -161,7 +173,9 @@
   (defmethod print-record ((obj shelf))
     (name obj))")
   (:method (o)
-    (clean-print-object (princ-to-string o))))
+    (or (call-app-method "TITLE" o)
+        (call-app-method "NAME" o)
+        (clean-print-object (princ-to-string o)))))
 
 
 (defgeneric print-slot (o slot)
