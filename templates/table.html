@@ -63,6 +63,7 @@ mito-admin · {{ table }}
         <a href="/admin/{{ table | lower }}/{{ record.id }}">
 
           <!-- NOTE: print-record is in the mito-admin package, not the demo. -->
+          <!-- NOTE: this still works here <2026-04-18> -->
           {% if record.print-record %}
           {{ record.print-record }}
           {% else %}
