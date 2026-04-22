@@ -71,6 +71,9 @@ but not (or null shelf) like with COL-TYPE.
 (defparameter *csrf-protection* t
   "If non true, disable the CSRF checks.")
 
+(defparameter *catch-errors* nil
+  "Set to T to not have the debugger on an error. We could use hunchentoot's *catch-errors*.")
+
 (defclass form ()
   ((model
     :initarg :model
@@ -693,6 +696,7 @@ READ-DATE            -> :DATE
       (render-widget form field widget
                      :name field
                      :record record
+                     :value value
                      :errors errors))))
 
 #++
@@ -826,9 +830,6 @@ READ-DATE            -> :DATE
 ;;;
 ;;; Save objects.
 ;;;
-
-(defparameter *catch-errors* nil
-  "Set to T to not have the debugger on an error. We could use hunchentoot's *catch-errors*.")
 
 (defun params-symbols-alist (params)
   "Transform this alist where keys are STRINGS to an alist where keys are SYMBOLS."
