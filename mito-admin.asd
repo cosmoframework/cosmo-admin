@@ -50,6 +50,7 @@
                )
   :components ((:file "packages")
                (:file "mito-admin-parameters")
+               (:file "mito-database")
                (:file "mito-admin-auth")
                (:file "mito-admin-auth-web")
                (:file "mito-admin-tables")

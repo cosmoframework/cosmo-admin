@@ -1,12 +1,6 @@
 
 (in-package :cosmo-admin-demo)
 
-(defparameter *db-name* "db.db"
-  "SQLite DB name.")
-
-(defvar *db* nil
-  "DB connection object.")
-
 (defclass shelf ()
   ((name
     :initarg :shelf
@@ -192,7 +186,7 @@ Error while parsing arguments to DESTRUCTURING-BIND:
 
   The shelf refers to another table.
 
-  After modification of the DB schema, run (migrate-all)."))
+  After modification of the DB schema, run (mito-admin::migrate-all)."))
 
 (defclass book-tags ()
   ((book :col-type book

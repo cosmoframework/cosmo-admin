@@ -26,8 +26,11 @@
            #:slot-value?
            #:tables
            #:print-record
+           ;; db
+           #:*db*
+           #:*db-name*
+           #:connect
+           #:migrate-all
+           #:ensure-tables-exist
+           #:in-memory-p
            ))
-
-(in-package :mito-admin)
-
-(defparameter *test* t "test with docstring.")
