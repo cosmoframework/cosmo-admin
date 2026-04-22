@@ -413,9 +413,15 @@ READ-DATE            -> :DATE
      <div class=\"control\">
       <input type=\"date\" name=\"~a\" class=\"input\" ~a> </input>
     </div>
-    </div>" field field (if val
-                            (format nil "value=\"~a\"" (short-date-yyyy-mm-dd val))
-                            ""))))
+    </div>"
+            field
+            field
+            (if val
+                (format nil "value=\"~a\""
+                        (if (stringp val)
+                            val
+                            (short-date-yyyy-mm-dd val)))
+                ""))))
 
 
 (defmethod render-widget (form field (widget (eql :datetime-local)) &key name record errors value)
