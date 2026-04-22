@@ -88,16 +88,16 @@ Bootstrap roles: see database.lisp bootstrap-base-roles.
                               )
   "Tables we need to create for the auth system, by calling ensure-tables-exist then migrate-all.")
 
-(defgeneric tables ()
+(defgeneric auth-tables ()
   (:documentation "The tables we need to create in the DB to handle users and roles.")
   (:method ()
     *auth-tables*))
 
 (defun ensure-users-and-roles ()
-  (mapcar #'mito:ensure-table-exists (tables)))
+  (mapcar #'mito:ensure-table-exists (auth-tables)))
 
 (defun migrate-users-and-roles ()
-  (mapcar #'mito:migrate-table (tables)))
+  (mapcar #'mito:migrate-table (auth-tables)))
 
 (defun create-user (name email password)
   (mito:create-dao 'user :name name :email email :password password))

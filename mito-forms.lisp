@@ -829,7 +829,7 @@ READ-DATE            -> :DATE
                               :inputs inputs
                               :table table
                               ;; global display
-                              :tables (tables))
+                              :tables (ui-tables))
       )))
 
 
@@ -918,18 +918,18 @@ READ-DATE            -> :DATE
   Example:
 
     The BOOK class/table defines a TAGS slot/column that refers to BOOK-TAGS.
-    If BOOK-TAGS is in the (TABLES) list, this function returns t.
+    If BOOK-TAGS is in the (DB-TABLES) list, this function returns t.
 "
   ;; mito.class:find-slot-by-name or again mito.class:table-column-type work on fully-qualified symbols.
   ;; Don't use str:upcase and alexandria:symbolicate to manipulate symbols like I did before.
   (let* ((slot (mito.class:find-slot-by-name model field))
          (column-type (and slot (mito.class:table-column-type slot))))
-    (log:debug "looking for slot " slot " as a column-type " column-type " in tables " (tables))
+    (log:debug "looking for slot " slot " as a column-type " column-type " in DB tables " (db-tables))
     ;; Here we check that this symbol is a known table symbol.
     ;; We could surely: exclude column types that are not symbols (:text etc),
     ;; and have a better guess:
     ;; everytime we get a symbol and not a keyword, it's a related column?
-    (find-symbol-by-name column-type (tables))))
+    (find-symbol-by-name column-type (db-tables))))
 
 ;; Possible column types:
 ;; :BIGSERIAL                <-- keyword
@@ -1118,7 +1118,7 @@ READ-DATE            -> :DATE
         for slot = (mito.class:find-slot-by-name table (alexandria:symbolicate (str:upcase field)))
         for col = (and slot (mito.class:table-column-type slot))
         for col-obj = nil
-        if (find col (tables))
+        if (find col (db-tables))  ;; <2026-04-22> restrict to ui-tables?
           do (if val
                  (progn
                    (setf col-obj (mito:find-dao col :id val))
@@ -1170,7 +1170,7 @@ READ-DATE            -> :DATE
         for col = (and slot (mito.class:table-column-type slot))
         for col-obj = (get-m2m-target-by-val col val :key :id)
         for constructor = (get-m2m-constructor col)
-        if (and (find col (tables))
+        if (and (find col (db-tables))
                 col-obj)
           collect (list field col-obj constructor)))
 
@@ -1391,7 +1391,7 @@ READ-DATE            -> :DATE
                            :inputs inputs
                            :table table
                            ;; global display
-                           :tables (tables))))
+                           :tables (ui-tables))))
           ))
 
       ;; Create or update?
@@ -1438,7 +1438,7 @@ READ-DATE            -> :DATE
                          :inputs inputs
                          :table table
                          ;; global display
-                         :tables (tables)))))
+                         :tables (ui-tables)))))
 
       ;; Save record.
       (handler-bind ((error (lambda (c)
@@ -1483,7 +1483,7 @@ READ-DATE            -> :DATE
                          :inputs inputs
                          :table table
                          ;; global display
-                         :tables (tables)))))
+                         :tables (ui-tables)))))
 
       ;; Success: redirect to the table view.
       (values
@@ -1555,7 +1555,7 @@ Works:
                            :inputs inputs
                            :table table
                            ;; global display
-                           :tables (tables)))))
+                           :tables (ui-tables)))))
 
 (defgeneric update-record-with-params (record params)
   (:documentation "Update slots, don't save to DB.

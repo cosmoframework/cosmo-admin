@@ -21,7 +21,7 @@
   "Create our application DB tables, as well as the required users and roles tables."
   (unless mito:*connection*
     (error "Please connect to the DB."))
-  (mapcar #'mito:ensure-table-exists (mito-admin::tables)))
+  (mapcar #'mito:ensure-table-exists (mito-admin::db-tables)))
 
 (defun migrate-all ()
   "Migrate the tables after we changed the class definitions."
@@ -30,7 +30,7 @@
   (unless mito:*connection*
     (error "Please connect to the DB."))
   (ensure-tables-exist)
-  (mapcar #'mito:migrate-table (mito-admin::tables)))
+  (mapcar #'mito:migrate-table (mito-admin::db-tables)))
 
 (defun connect (&key (db-name *db-name*) (app *app-package*)
                   (driver :sqlite3))

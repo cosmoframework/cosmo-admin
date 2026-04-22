@@ -15,7 +15,7 @@
 
   ;; Connect to our DB.
   (unless mito:*connection*
-    (connect))
+    (mito-admin::connect :db-name "db.db" :driver :sqlite3))
 
   ;; Here we could fix a puri bug.
   ;; where in puri:parse-uri "/login?referer-route=/stock?q=lisp" fails,

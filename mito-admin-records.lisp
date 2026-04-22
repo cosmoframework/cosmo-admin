@@ -54,7 +54,7 @@
                            ;; :rendered-fields rendered-fields
                            :rendered-fields rendered-fields/values
                            :table table
-                           :tables (tables)
+                           :tables (ui-tables)
                            :record record
                            ;; debug
                            :raw raw
@@ -80,7 +80,7 @@
         ;;                           ;; errors:
         ;;                           :table table
         ;;                           ;; global display
-        ;;                           :tables (tables))))))
+        ;;                           :tables (ui-tables))))))
 
         (progn
           ;; This doesn't throw any error or warning on non-existing record,

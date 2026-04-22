@@ -5,6 +5,24 @@
 Specialize the `(tables)` method for your app.
 
 
+~~~lisp
+(defmethod mito-admin::tables ()
+  '(
+    book
+    shelf
+    tag
+    (book-tags :internal)  ;; needed for migrations, but we don't want it to show in the app.
+    ))
+~~~
+
+We need to list all our database's tables, in order for our DB setup
+and DB migrations to work.
+
+But, there are some tables that we don't need to show in the admin web
+UI, such as the `book-tags` intermediate table of our many-to-many
+relationship. Use the `(book-tags :internal)` notation to exclude it from the UI.
+
+
 ## Create a form
 
 A form is necessary to display as well as to edit a record's fields.

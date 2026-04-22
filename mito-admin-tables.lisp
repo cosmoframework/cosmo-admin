@@ -25,14 +25,29 @@
    Currently, this list is important in order to know when a field is a related column.
    This requirement of manual information might (and should) change.
 
-   List of symbols.")
+   List of symbols.
+
+   GOOD TO KNOW: This method is currently ignoring the current *app-package*. A redifinition affects all apps.")
   (:method ()
     *tables*))
+
+(defmethod db-tables ()
+  "Return the list of all columns names (symbols) of our application.
+
+  This cleans up the list of (tables), in case we use the notation (table :internal)."
+  (loop for table in (tables)
+        collect (if (consp table) (first table) table)))
+
+(defmethod ui-tables ()
+  "Return a list of tables (symbols) to display in the admin UI. This ignores the :internal tables."
+  (loop for table in (tables)
+        unless (consp table)
+          collect table))
 
 (defgeneric render-index ()
   (:method ()
     (render-app-template *admin-index* nil
-                         :tables (tables))))
+                         :tables (ui-tables))))
 
 (defvar *pagination-template*)
 
@@ -110,7 +125,7 @@
                               ;; :messages messages
                               :table table
                               :search-value search-value
-                              :tables (tables)
+                              :tables (ui-tables)
                               :records records
                               ;; :pagination-template (pagination-template)
                               :pagination-template

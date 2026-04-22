@@ -11,11 +11,12 @@
     book
     shelf
     tag
-    book-tags ;; for migrations, but we don't want it in the app.
-    ;; So, we'll need 2 parameters:
+    (book-tags :internal)  ;; needed for migrations, but we don't want it to show in the app.
+    ;; Instead of using 2 separate lists:
     ;; - the list of tables of the DB, for migrations
-    ;; - the list of tables for the dashboard.
-    ;; Mito doesn't help with retrieving the list of tables, does it?
+    ;; - the list of tables for the dashboard,
+    ;; we use this :internal notation. Let's try.
+    ;; Mito doesn't help with retrieving the list of tables, we'd need our macro.
     ))
 
 
@@ -24,6 +25,3 @@
 (defun create-base-superuser ()
   (mito-admin-auth/v1::create-superuser "demo" "demo@demo.com" "demo"))
 
-
-(defun connect ()
-  (mito-admin::connect :db-name "db.db" :driver :sqlite3))

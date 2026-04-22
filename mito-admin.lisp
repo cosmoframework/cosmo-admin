@@ -251,7 +251,7 @@
     ((and (symbolp slot)
           ;; (symbolp o) ;; I saw this called with a Mito object. Correct?
           ;;
-          ;; Example: TAGS refers to BOOK-TAGS which may be present in the (TABLES) list,
+          ;; Example: TAGS refers to BOOK-TAGS which may be present in the (DB-TABLES) list,
           ;; so this is true,
           ;; and TAGS will use its PRINT-SLOT method if defined.
           (field-is-related-column (if (symbolp o)
