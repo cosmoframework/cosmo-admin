@@ -22,7 +22,7 @@
 
     (format t "~&connecting to in-memory SQLite…~&")
     ;; move CONNECT in core.
-    (cosmo-admin-demo::connect #p":memory:" )
+    (mito-admin::connect :db-name #p":memory:" :driver :sqlite3)
 
     (unwind-protect
          (progn

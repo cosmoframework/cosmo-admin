@@ -25,7 +25,7 @@
                         (print-backtrace)
                         (uiop:quit 1))))
 
-  (cosmo-admin-demo::connect)
+  (mito-admin::connect :db-name "db.db" :driver :sqlite3)
 
   (mito-admin-auth/v1::create-superuser "demo" "demo@demo.com" "demo")
   (uiop:format! t "A demo user was created: demo / demo~&")
