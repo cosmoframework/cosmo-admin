@@ -16,6 +16,8 @@ Search:
 
 - [X] lax search on given fields
 - [ ] more criteria
+- [X] allow to write :order-by "-title": as a string, with a minus
+  sign. Currently in =search-records=.
 
 Create:
 

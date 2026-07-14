@@ -1,6 +1,9 @@
 
 (in-package :mito-admin)
 
+(defparameter *page-size* 50
+  "Default page size of search results.")
+
 (defun join-query-by-% (q)
   "Intersect \"%\" signs in the search query (string)
   so the SQL search is non exact.
@@ -55,13 +58,10 @@ to join them with another filter."
 
 ;; You don't imagine the time I needed to figure this out ;) (years ago as a Lisp newcomer, but still)
 
-(defun select-query-by-fields (table q fields &key offset limit)
+(defun select-query-by-fields (table q fields &key offset limit (order-by '(:desc :id)))
   ;;XXX: don't use offset
-  (let* ((order-by '(:desc :id))
-         (fields (uiop:ensure-list fields))
-         (search-field :name)
-         (sql-query (join-query-by-% q))
-         (records nil))
+  (let* ((fields (uiop:ensure-list fields))
+         (sql-query (join-query-by-% q)))
     (mito:select-dao table
       (sxql:where
        (%join-or
@@ -72,38 +72,65 @@ to join them with another filter."
       (when offset
         (sxql:offset offset)))))
 #++
-(select-query-by-fields 'book "foo" '(title name))
+(select-query-by-fields 'cosmo-admin-demo:book "foo" '(title name))
 ;; (#<BOOK 121 - foo. SHELF: Histoire> #<BOOK 120 - foo. SHELF: NIL>)
 ;; #<SXQL-STATEMENT: SELECT * FROM book WHERE ((title LIKE '%foo%') OR (name LIKE '%foo%')) ORDER BY id DESC>
 
 #+test-openbookstore
 ;; Searching for books with "lisp" in title should return results.
-(assert (select-query-by-fields 'book "lisp" '(title name)))
+(assert
+ (select-query-by-fields 'cosmo-admin-demo:book "lisp" '(title name))
+ )
 
-(defparameter *page-size* 50) ;TODO: re-use other parameter.
+(defun %parse-order-by-string-to-cons (s)
+  "Allow to write the order-by parameters as a string with an optional minus sign,
+  as in \"-title\",
+  to order by decreasing title.
 
-(defgeneric search-records (table q &key page page-size)
-  (:documentation "Search records in TABLE by the query Q (string)")
-  (:method (table q &key page (page-size *page-size*))
-    (let* ((order-by '(:desc :id))
-           (search-field :name)
-           (sql-query (join-query-by-% q))
+  This is transformed to '(:DESC :TITLE) which is needed by the following SQL queries."
+  (cond
+    ((str:starts-with-p "-" s)
+     `(:desc ,(alexandria:make-keyword (str:upcase (subseq s 1)))))
+    ((str:starts-with-p "+" s)
+     ;; the + sign is not needed. Just in case…
+     `(:asc ,(alexandria:make-keyword (str:upcase (subseq s 1)))))
+    (t
+     `(:asc ,(alexandria:make-keyword (str:upcase s))))))
+
+(defgeneric search-records (table q &key page page-size order-by)
+  (:documentation "Search records in TABLE by the query Q (string).
+
+  :page-size defaults to *page-size*.
+
+  :order-by can be a cons like '(:desc :id) or a string like \"-title\".")
+  (:method (table q &key page (page-size *page-size*) (order-by '(:desc :id)))
+    (cond
+      ((stringp order-by)
+       (setf order-by (%parse-order-by-string-to-cons order-by)))
+      ((consp order-by) ;; normal case.
+       (values))
+      (t
+       (error "order-by must be a string where a minus sign is allowed, like \"-title\", or a cons with an order and a field name, for example: '(:desc :id)")))
+    (let* ((search-fields (search-fields table))
            (offset (when page
                      (* (1- page) page-size)))
            (records nil))
-      (print "searching…")
       (setf records
-            (select-query-by-fields table q (search-fields table)
+            (select-query-by-fields table q search-fields
                                     :offset offset
-                                    :limit page-size))
+                                    :limit page-size
+                                    :order-by order-by))
       records)))
+
+#+(or)
+(search-records 'cosmo-admin-demo:book "lisp" :order-by "-title")
+
 
 (defun count-query-by-fields (table q fields)
   "Build our lax search query across those fields, but count the result only."
   ;; mito:count-dao is too simple, doesn't allow to filter.
   ;; https://github.com/fukamachi/mito/issues/110
-  (let* ((order-by '(:desc :id))
-         (fields (uiop:ensure-list fields))
+  (let* ((fields (uiop:ensure-list fields))
          (sql-query (join-query-by-% q)))
     (cadr (first
            ;; result is like ((:|COUNT(*)| 6))
@@ -112,13 +139,12 @@ to join them with another filter."
               (sxql:from table)
               (sxql:where
                (%join-or
-                (%build-sxql-like-query sql-query fields)))
-              (sxql:order-by order-by)))))))
+                (%build-sxql-like-query sql-query fields)))))))))
 #++
 (progn
-  (count-query-by-fields 'book "foo" '(title name))
-  ;; 0 result with an author search??
-  (count-query-by-fields 'book "sofocle" '(title name authors-ascii))
+  (count-query-by-fields 'cosmo-admin-demo:book "lisp" '(title name))
+  ;; 0 result with an author search?
+  (count-query-by-fields 'cosmo-admin-demo:book "me" '(title name authors-ascii))
   )
 
 (defgeneric count-records (table q)
