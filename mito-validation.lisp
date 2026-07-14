@@ -99,9 +99,9 @@ but not accepted.
           (status t)
           (table (slot-value form 'model)))
       (loop for (field . value) in fields/values
-            do (multiple-value-bind (status msgs)
+            do (multiple-value-bind (field-status msgs)
                    (validate-field table field value)
-                 (unless status
+                 (unless field-status
                    (setf status nil))
                  (push (list :name field
                              :html (render-form-field form field :errors msgs :value value))

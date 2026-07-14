@@ -70,6 +70,27 @@
     ))
 
 
+(fiveam:def-test test-validation ()
+  "Test the validation of the demo's book.title model."
+  ;; We need the Clavier library from > 2026-04.
+  ;;
+  ;; forbidden string: fail.
+  (fiveam:is-false
+   (mito-admin::validate-collect-slot-inputs (make-instance 'cosmo-admin-demo::book-form) '((cosmo-admin-demo::title . "test"))))
+
+  ;; Empty string: fail.
+  (fiveam:is-false
+   (mito-admin::validate-collect-slot-inputs (make-instance 'cosmo-admin-demo::book-form) '((cosmo-admin-demo::title . ""))))
+
+  ;; Blank string: fail.
+  (fiveam:is-false
+   (mito-admin::validate-collect-slot-inputs (make-instance 'cosmo-admin-demo::book-form) '((cosmo-admin-demo::title . "   "))))
+
+  ;; OK normal case
+  (fiveam:is-true
+   (mito-admin::validate-collect-slot-inputs (make-instance 'cosmo-admin-demo::book-form) '((cosmo-admin-demo::title . "a correct title"))))
+  )
+
 
 (defun main ()
   (let ((res (fiveam:run! 'test-app)))

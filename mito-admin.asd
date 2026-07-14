@@ -66,5 +66,6 @@
 (defsystem "mito-admin/tests"
   :depends-on (
                :mito-admin
+               :dexador
                :fiveam)
   )
