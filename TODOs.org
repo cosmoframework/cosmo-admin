@@ -23,6 +23,8 @@ Create:
   - [X] ignore some fields
   - [-] choose related column
     - [X] select input for a to-1 relationship
+      - [X] initial
+      - [X] selecting the empty choice for a shelf must remove the relation
     - [-] have a usable input widget for many-to-many relationships
       - [X] define a demo many-to-many: a book can have many tags.
       - [X] define a default input widget.

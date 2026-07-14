@@ -1127,8 +1127,11 @@ READ-DATE            -> :DATE
                    ;; we handle them in a second step, see find-m2m-fields.
 
                    (log:debug "~s is a simple related column (no m2m check here) with raw val ~a and db value: ~s" field val col-obj)
-                   (when col-obj
-                     (push (cons field col-obj) results))
+                   (if col-obj
+                     (push (cons field col-obj) results)
+                     ;; we need the NIL to delete an existing relation,
+                     ;; for example when choosing the blank option of a SELECT field.
+                     (push (cons field nil) results))
                    )
                  ;; The shelf value from the form can be NIL and not "" (blank string)
                  ;; (use cleanup-params-keywords to avoid).
@@ -1562,6 +1565,8 @@ Works:
 
    RECORD: DB object. PARAMS: alist with key (symbol), val.
 
+   A related field relation may be deleted (set to NIL).
+
    many-to-many records are NOT saved and simply ignored,
    if their symbol naming the form field is like 'field[]', with '[]',
    like it happens with book tags that are handled and saved on the fly
@@ -1570,4 +1575,5 @@ Works:
     (loop for (key . val) in params
           unless (equal "ID" key)       ;; just in case.
           unless (str:containsp "[]" (princ-to-string key)) ;; like many-to-many tags
-          do (setf (slot-value record key) val))))
+            do (setf (slot-value record key) val)
+          )))
