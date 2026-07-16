@@ -77,3 +77,7 @@
       (migrate-all)
       (mito-admin-auth/v1::migrate-users-and-roles))
     ))
+
+(defun disconnect ()
+  (mito:disconnect-toplevel)
+  (setf *db* nil))

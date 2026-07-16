@@ -20,6 +20,9 @@
 (djula:def-filter :print-record (obj)
   (print-record obj))
 
+(djula:def-filter :readable (s)
+  (str:replace-using '("-" " ") s))
+
 (defmacro with-app ((&optional name) &body body)
   "Run BODY under our app registered with REGISTER-APP."
   ;; However, the Djula templates are rendered in mito-admin and not the demo,

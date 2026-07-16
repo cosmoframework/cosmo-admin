@@ -94,6 +94,19 @@
 (assert (equal (href-format "/admin/book" :q "foo")
                "/admin/book/search?q=foo"))
 
+(defgeneric additional-search-columns (table)
+  (:documentation "Optional: to display additional columns in the search results page, return a list of (fully qualified) symbols that correspond to a record's fields.
+
+  Example:
+
+   ;; in your application's in-package
+   (defmethod mito-admin:additional-search-columns ((table (eql 'book)))
+     '(shelf mito.dao.mixin::created-at read-date))
+")
+  (:method (table)
+    (list)))
+
+
 (defgeneric render-table (table &key records search-value page page-size) ;; &key (order-by :desc))
   (:method (table &key (records nil records-provided-p)
                     search-value
@@ -109,26 +122,49 @@
            (count (if (str:non-blank-string-p search-value)
                       (count-records table search-value)
                       (mito:count-dao table)))
+
            (pagination (cosmo/pagination:make-pagination
                         :href (href-format (format nil "/admin/~a" (str:downcase table))
                                            :q search-value)
                         :page (or page 1)
                         :page-size (or page-size *page-size*)
                         :nb-elements count))
+
+           rows
+
            ;; XXX: add our message utility.
            ;; (messages (bookshops.messages:get-message/status))
            )
 
-      ;; (log:info messages pagination)
+      ;; We return wrapper objects that contain the record and additional columns.
+      ;;
+      ;; There are missing or tedious Djula tags (get a sublist with the forloop counter, etc),
+      ;; so we prefer to do the max on the lisp side.
+      (setf rows
+            (loop for record in records
+                  for row = (dict)
+                  with res
+                  do
+                     (setf (gethash :record row)
+                           record)
+                     (setf (gethash :primary-val row)
+                           (print-record record))
+                     (setf (gethash :additional-search-columns row)
+                           ;; (loop for column in '(cosmo-admin-demo::shelf)
+                           (loop for column in (additional-search-columns table)
+                                 collect (render-slot record column)))
+                     (push row res)
+                  finally (return (reverse res))))
 
       (render-app-template *admin-table* nil
-                              ;; :messages messages
-                              :table table
-                              :search-value search-value
-                              :tables (ui-tables)
-                              :records records
-                              ;; :pagination-template (pagination-template)
-                              :pagination-template
-                              (djula:render-template* (pagination-template) nil
-                                                      :pagination pagination)
-                              ))))
+                           ;; :messages messages
+                           :table table
+                           :search-value search-value
+                           :tables (ui-tables)
+                           :rows rows
+                           :additional-search-columns-labels (additional-search-columns table)
+                           ;; :pagination-template (pagination-template)
+                           :pagination-template
+                           (djula:render-template* (pagination-template) nil
+                                                   :pagination pagination)
+                           ))))

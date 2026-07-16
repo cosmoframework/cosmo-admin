@@ -6,8 +6,8 @@ View:
   - [X] see records
   - [X] pagination
   - [X] add "create" button
-  - [ ] choose fields to display in search result
-  - [ ] order records by field
+  - [X] choose fields to display in search results
+  - [ ] order records by field / sort search results
 - [X] a specific record
   - [X] view related column
   - [X] view some fields, ignore some fields

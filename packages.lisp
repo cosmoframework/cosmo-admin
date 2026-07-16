@@ -10,6 +10,7 @@
   (:import-from :hunchentools
                 #:require-session-csrf-token)
   (:export #:*test*
+           #:additional-search-columns
            #:class-direct-slot-names
            #:clean-print-object
            #:define-form

@@ -181,6 +181,8 @@
 (defgeneric print-slot (o slot)
   (:documentation "String representation of this object slot to be shown on the record view page.
 
+  Prefer using RENDER-SLOT.
+
   In case the slot refers to a related object,
   we try to call a TITLE or a NAME accessor on it,
   if we got a related object, we strip the #< and > parts of the object representation.
@@ -202,6 +204,18 @@
  ")
   ;; DEVEL: in our app, what to print is usually the slot name.
   ;; But in case of related columns, we need to return a string representing this column, instead of the unreadable object representation.
+  ;;
+  ;;
+  ;; <2026-07-14> Sometimes, you call this method and have no result
+  ;; (for a related field)…
+  ;; logging or printing the record before now gives a result (depending if your print-object accesses the slot).
+  ;; Mito does lazy loading for relations.
+  ;; print-slot only uses slot-value => not enough.
+  ;; We should call accessors instead.
+  ;;
+  ;; The RENDER-SLOT method is more robust and doesn't have this issue.
+  ;;
+  ;;
   (:method (o slot)
     (if (and o (slot-boundp o slot))
       (let* ((relation (slot-value o slot))
@@ -218,10 +232,11 @@
                                                       (slot-value o slot)))
                                   ""))))
       (values nil
-              (format nil "slot ~a is unbound in ~a. Try using slot-value?" slot o)))))
+              (format nil "slot ~a is unbound in ~a. Try using slot-value? or, if it is a related field, access it before calling this method…" slot o)))))
 
 #+(or)
 (print-slot (mito:find-dao 'cosmo-admin-demo::book :id 9) 'cosmo-admin-demo::shelf)
+;; => NIL again as of <2026-07-14> but ok, use slot-value? or render-slot.
 
 (defun slot-value? (o slot)
   "Print this object's slot value.
@@ -235,6 +250,8 @@
   with mito:find-dao, by fear of N+1 issues).
   We try to get a readable value by binding this slot by assuming an accessor of the same name exists.
 
+  XXX: we may do better and find the slot's getter/accessor.
+
   Example: a book has a shelf slot, defined with a \"shelf\" accessor.
   This allows binding the shelf and calling PRINT-RECORD on this shelf which, in turn,
   will try to infer a readable name from a TITLE or a NAME field.
@@ -245,7 +262,7 @@
   ;; (log:info o)  ;; silly. Without it we won't get the shelf. NB <2026-04-11>: reload objects after edit.
   (cond
     ((null o)
-     (error "slot-value?'s object argument should not be null"))
+     (error "Object does not exist? slot-value?'s object argument should not be null"))
 
     ;; related column?
     ((and (symbolp slot)

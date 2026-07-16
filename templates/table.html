@@ -1,5 +1,19 @@
-
 {% extends "base.html" %}
+
+{% comment %}
+<!--
+    This template:
+
+    - display the record name (BOOK)
+    - show the search field
+    - show a list of records
+    - pagination
+    - edit, delete and + buttons
+
+  -->
+
+{% endcomment %}
+
 
 {% block title %}
 {{ app-name }} · {{ table }}
@@ -51,38 +65,51 @@
 </div>
 
 <table class="table is-hoverable is-fullwidth">
+
+  {% if additional-search-columns-labels %}
+  <thead>
+    <th></th>
+    {% for label in additional-search-columns-labels %}
+    <th> {{ label | lower | readable }} </th>
+    {% endfor %}
+  </thead>
+  {% endif %}
+
   <tbody>
 
-    {% if not records %}
+    {% if not rows %}
     <div> no results </div>
     {% endif %}
 
-    {% for record in records %}
+    {% for row in rows %}
     <tr>
+
       <td>
-        <a href="/admin/{{ table | lower }}/{{ record.id }}">
+        <a href="/admin/{{ table | lower }}/{{ row.record.id }}">
 
           <!-- NOTE: print-record is in the mito-admin package, not the demo. -->
           <!-- NOTE: this still works here <2026-04-18> -->
-          {% if record.print-record %}
-          {{ record.print-record }}
-          {% else %}
-          {{ record }}
-          {% endif %}
+          {{ row.primary-val | safe }}
 
         </a>
       </td>
 
+      {% for column in row.additional-search-columns %}
+      <td>
+        {{ column | safe }}
+      </td>
+      {% endfor %}
+
       <td>
         <div class="field is-grouped" style="float:right;">
-          <a class="control button" href="/admin/{{ table | lower }}/{{ record.id }}/edit">
+          <a class="control button" href="/admin/{{ table | lower }}/{{ row.record.id }}/edit">
             <span class="icon">
               <i class="fas fa-edit"></i>
             </span>
           </a>
 
           <div class="control">
-            <form action="/admin/{{table | lower }}/{{ record.id }}/delete" method="POST"
+            <form action="/admin/{{table | lower }}/{{ row.record.id }}/delete" method="POST"
                 onsubmit="return confirm('Are you sure to delete this record?');">
               <button class="button is-danger" >
                 <span class="icon">
