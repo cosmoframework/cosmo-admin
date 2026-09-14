@@ -1,2 +1,4 @@
 github cosmoframework/cosmo-pagination
 github 40ants/log4sly
+git local-time https://github.com/sharplispers/local-time.git :ref 59d93f7fdaa45b7cad6c26ac4494e8efb9e16e02
+git mito https://github.com/fukamachi/mito.git :ref 8b9e53d21a8a9249a3fe385f2e6824420c65e3cd
