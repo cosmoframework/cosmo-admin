@@ -113,6 +113,10 @@ Demo:
 - [-] display the app name instead of cosmo-admin
   - [X] in the browser's title
   - [ ] make the footer optional.
+- [ ] demo/models.lisp relies on the functions =tag=,
+  =get-or-create-book-tag=, =delete-book-tag= … these should be
+  abstracted away. <2026-12-07>
+
 
 Login:
 
@@ -123,10 +127,10 @@ Login:
   - [ ] add access rights to all the admin dashboard routes
   - [X] add user logout dropdown in app
 
+
 Actions:
 
 - [ ] in the list of records, have actions: export to CSV, etc.
-
 
 More:
 
