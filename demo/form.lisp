@@ -58,6 +58,9 @@
               ;; Again: we write "TAGS" because we have defined a function
               ;; that fetches tags for a book.
               :slot-name "TAGS"
+              ;; For the select2 search options by API, we need its table.
+              :slot-table 'cosmo-admin-demo::tag
+              :slot-table-name "TAG"
               :updator #'update-book-tags)
 
 
@@ -89,6 +92,10 @@
                     ;; and their keys :table-name and :slot-name
                     ;; to automatically infer how to get all options (here: all tags),
 
+                     ;; We want to avoid select-dao for a large table so,
+                     ;; as of now <2026-12-07>,
+                     ;; the select2 widget searches for select options async with our API.
+                     ;; These two fields are not needed anymore.
                     :all-options-function (lambda () (mito:select-dao 'shelf))
 
                     ;; and how to get a record's current options (here: a book's tags).
@@ -104,19 +111,22 @@
         ;; and we defined a TAGS function, to get a record's current tags.
         ;;
         ;; 'tags (list :widget :select2
+
                     ;; Some widget options.
                     ;; :multiple t  ;; it is inferred when registering the m2m relation.
+
+                    ;;
                     ;; By default, we use the many-to-many relations defined with register-m2m
                     ;; and their keys :table-name and :slot-name
                     ;; to automatically infer how to get all options (here: all tags),
-                    ;;
+
                     ;; :all-options-function (lambda () (mito:select-dao 'tag))
-                    ;;
+
                     ;; and how to get a record's current options (here: a book's tags).
                     ;; So, these two parameters are optional.
-                    ;;
+
                     ;; :record-options-function #'tags
-                    ;;
+
         ;; )
 
         ;; If we really wanted to render things differently, again,

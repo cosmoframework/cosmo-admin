@@ -90,13 +90,23 @@
 
             if( is_multiple ){
 
+                /* doc: */
+                /* https://select2.org/tagging/#tagging-with-multi-value-select-boxes */
+
                 console.log("----- setting up a multiple select2…");
 
+                var table_name = currentSelect2[0].attributes.getNamedItem("table").value;
                 currentSelect2.select2({
                     closeOnSelect: false,
                     tags: true,
+
                     // We can use its ajax property, in that case typing fires an ajax query (awesome),
-                // so we can create a tag on the fly only when editing a record (not creating).
+                    // so we can create a tag on the fly only when editing a record (not creating as we need the book ID).
+                    ajax: {
+                        url: '/cosmo-admin/api/search?model=' + table_name,
+                        dataType: 'json'
+                        // Additional AJAX parameters go here.
+                    }
                 });
 
                 currentSelect2.on("change", function (e) {

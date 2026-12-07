@@ -546,7 +546,7 @@ READ-DATE            -> :DATE
   "Render a select2 widget.
 
   It can be an interactive select of one or multiple option(s)."
-  (declare (ignorable name))
+  (declare (ignorable name value errors))
   ;; See the demo for an example and more comments.
   ;;
   ;; We need widget parameters here:
@@ -558,9 +558,7 @@ READ-DATE            -> :DATE
          (widget-options (gethash field (mito-admin:widgets form)))
          ;; the plist contains more default options (is it a multiple select2?)
          (m2m-plist (find-m2m-by-model-and-slot-name form field))
-         (all-options (funcall (or (getf widget-options :all-options-function)
-                                   (all-options-function form field)
-                                   (error "We could not find how to get all record options. Please set the :all-options-function function in the widget options."))))
+
          ;; Get the current record options.
          ;; We could check if FIELD (aka TAGS) is a bound function (like we do in SLOT-VALUE?).
          ;; So far, let's be explicit.
@@ -572,19 +570,35 @@ READ-DATE            -> :DATE
                (record-options-function form field)
                (error "We could not find how to get the record options. Please set the :record-options-function function in the widget options."))
               record)))
+
          ;; example: (cosmo-admin-demo::tags record)
          ;; with our TAGS function (not generic but guessable).
          ;;
+
+         ;; <2026-12-07> We search options async by API, so only the record options is needed.
+         ;; (all-options (funcall (or (getf widget-options :all-options-function)
+                                   ;; (all-options-function form field)
+                                   ;; (error "We could not find how to get all record options. Please set the :all-options-function function in the widget options. Or just don't use this and let the select2 widget search options with ajax."))))
+
          ;; Now we can defer the remaining options to present to the form user.
-         (remaining-options (set-difference all-options record-options :key #'mito:object-id)))
+
+         ;; We search options async by API.
+         ;; (remaining-options (set-difference all-options record-options :key #'mito:object-id))
+         )
+
     (djula:render-template* mito-admin::*template-select2-input* nil
                             :name field
+                            ;; The model isn't the field:
+                            ;; for a book, TAGS is the relation slot field, TAG is its model.
+                            ;; This can be abstracted away in the model definition.
+                            ;; For now, we need the widget parameter.
+                            :table (getf m2m-plist :slot-table)
                             :id (symbol-name (gensym "SELECT2-"))
                             :multiple (or
                                        (getf widget-options :multiple)
                                        (getf m2m-plist :multiple))
                             :record-options record-options
-                            :remaining-options remaining-options
+                            ;; :remaining-options remaining-options
                             :record record
                             :empty-choice t
                             :empty-choice-label (format nil "-- choose ~a… --"
@@ -988,7 +1002,9 @@ READ-DATE            -> :DATE
 
 (defun register-m2m (&key model has-many through constructor
                        ;; for the select2 widget and the API
-                       table-name slot-name updator)
+                       table-name slot-name updator
+                       ;; The field is TAGS but we need the model, TAG, for the select2 search.
+                       slot-table slot-table-name)
   "Register a many-to-many relation.
 
   One :model (db model, fully-qualified symbol)
@@ -1015,8 +1031,11 @@ READ-DATE            -> :DATE
               :through through
               :constructor constructor
               :table-name table-name
-              :slot-name slot-name
               :updator updator
+
+              :slot-name slot-name
+              :slot-table slot-table
+              :slot-table-name slot-table-name
 
               ;; default options:
               :multiple t  ;; this is a select2 with multiple choices.

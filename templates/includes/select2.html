@@ -1,13 +1,21 @@
 <div class="field">
   <label class="label" for="{{ name }}">{{ label }}</label>
 
+
+  <!-- For a m2m, instead of the related field name, we need its table (not tags, but tag) -->
+
   <select class="js-example-basic-multiple"
           id="{{ id }}"
-      name="{{ name }}"
+          name="{{ name }}"
+          table="{{ table }}"
           {% if multiple %}
           multiple="multiple"
           {% endif %}
       style="width: 100%">
+
+     <!-- TODO: blank option (this one is very thin) -->
+    <option value="0">
+    </option>
 
     {% for tag in record-options %}
     <option value="{{ tag.id }}" selected="selected">
@@ -15,11 +23,13 @@
     </option>
     {% endfor %}
 
-    {% for tag in remaining-options %}
-    <option value="{{ tag.id }}">
-      {{ tag.name }}
-    </option>
-    {% endfor %}
+    <!-- Now that the select2 uses an ajax search, we don't need to populate the list of other options at template rendering (not for thousands of rows, thanks). -->
+
+    <!-- {% for tag in remaining-options %} -->
+    <!-- <option value="{{ tag.id }}"> -->
+    <!--   {{ tag.name }} -->
+    <!-- </option> -->
+    <!-- {% endfor %} -->
 
   </select>
 </div>
