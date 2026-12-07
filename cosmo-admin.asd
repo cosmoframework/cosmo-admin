@@ -13,7 +13,7 @@
 (defsystem "cosmo-admin"
   :version "0.1"
   :author "vindarel"
-  :license "AGPLv3"
+  :license "AGPLv3 and proprietary dual licence"
   :description ""
   :homepage ""
   :bug-tracker ""
