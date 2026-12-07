@@ -1,0 +1,117 @@
+status: OK with QL dist 2026-11
+
+** (Clavier) Input validation: empty strings vs. blank strings (ok)
+
+Clavier PR: https://github.com/mmontone/clavier/pull/13 <2026-04-30>
+
+(defmethod mito-admin::validators ((obj (eql 'book)))
+  (serapeum:dict 'title (list
+                         (clavier:~= "test"
+                                     "this title is too common, please change it!")
+                         (clavier:not-blank))))
+
+=> now this rejects a blank input (only whitespaces). The old blank
+validator is now called empt.
+
+
+
+** Edit a book with a shelf: the shelf SELECT is not populated with the record's existing value
+
+  We manipulate the record and its shelf is correctly bound.
+  Worse, we add a break or log the record we are pasing around, and the form now works!
+
+explanation: a related column is not retrieved by Mito by default when using
+
+   (mito:find-dao 'book :id 2)
+
+It is bound when we access it by calling (shelf record), which we do in print-object,
+which a break and a log call.
+
+=> we must "refresh", bind the relation, in RENDER-WIDGET.
+
+currently <2026-04-15>:
+
+  (when (not (slot-boundp record field))
+    ;; Not bound, so slot-value will error out.
+    ;; This is normal after calling mito:find-dao, Mito avoids N+1 requests.
+    ;; TODO: We should get the slot readers and call them. Or else with Mito?
+    ;; see
+    ;; (mito.class:find-slot-by-name 'book 'shelf)
+    ;; (closer-mop:slot-definition-readers *)
+    ;; or
+    ;; expect field to be also the name of its accessor (as we do).
+    (log:warn " ****** slot ~a is not bound in this record. Let's print the record and hope you call the field's accessor in your print-object method. We're working on it." field)
+    (log:info record))
+
+
+https://github.com/fukamachi/mito/discussions/196
+
+
+** (local-time) When using a model field as a :timestamp and a datetime-local input type in the browser then we can't read the date
+
+fixed in local-time <2026-04-29>
+
+(local-time:parse-timestring "2026-04-17T01:01")  fails.
+
+=> pull request ongoing <2026-04-17>  https://github.com/dlowe-net/local-time/pull/138
+=> OK merged <2026-04-29>
+
+
+
+** (Mito) When using a model field as a :null-able :timestamp, we can't read any record from the database
+
+because Mito wants to inflate a timestamp as "", which is not valid:
+
+fixed in Mito <2026-04-17>
+
+Failed to parse "" as an rfc3339 time: NIL
+
+  0: ((LABELS PARSE-ERROR :IN LOCAL-TIME::%SPLIT-TIMESTRING) #<unavailable argument>)
+  1: (LOCAL-TIME::%SPLIT-TIMESTRING #<unavailable argument> :START #<unavailable argument> :END #<unavailable argument> :FAIL-ON-ERROR #<unavailable argument> :TIME-SEPARATOR #<unavailable argument> :DATE-..
+  2: (LOCAL-TIME:PARSE-TIMESTRING "" :START NIL :END NIL :FAIL-ON-ERROR T :TIME-SEPARATOR #\: :DATE-SEPARATOR #\- :DATE-TIME-SEPARATOR #\  :FRACT-TIME-SEPARATORS (#\. #\,) :ALLOW-MISSING-ELEMENTS T :ALLOW-..
+  3: ((:METHOD MITO.DAO.MIXIN:MAKE-DAO-INSTANCE (MITO.CLASS.TABLE:TABLE-CLASS)) …
+
+-------------------
+
+
+** (Mito) migrations fail with with a spurious ")" with SQLite
+
+https://github.com/fukamachi/mito/discussions/194
+
+fixed <2026-04-14>
+
+** (Mito) :references issue? Usage question
+
+in models.lisp:
+
+<2025-06-04>
+I once defined :references :book (instead of :references (book id) as per the doc)
+and either it's its fault, either an error when populating my DB,
+but it was very bad, each "book" was a string, gotten from print-object, which is very wrong and fragile.
+
+with book :col-type book we get a book-id field in the DB, and Mito creates a book field which remains unbound.
+Better with :references ?
+
+(mito:select-dao 'book-tags
+             (sxql:where (:= :book book)))
+(#<BOOK-TAGS {1007CD71C3}> #<BOOK-TAGS {1007CD8573}>)
+#<SXQL-STATEMENT: SELECT * FROM book_tags WHERE (book = '#<BOOK id 2 - Common Lisp Recipes SHELF: Programming>')>
+^^^ PRINT-OBJECT you'd rather not have :identity t !
+
+<2025-06-04> using :references (book id) makes it impossible to create a DB from scratch, error on the initial migration.
+
+Error while parsing arguments to DESTRUCTURING-BIND:
+  too few elements in
+    ()
+  to satisfy lambda list
+    (TYPE &OPTIONAL ARGS &REST ATTRS):
+  at least 1 expected, but got 0
+
+      [No Locals]
+  1: (SXQL.CLAUSE::MAKE-SQL-COLUMN-TYPE-FROM-LIST NIL)
+      Locals:
+        VAL = NIL
+  2: (SXQL.CLAUSE:MAKE-COLUMN-DEFINITION-CLAUSE #S(SXQL.SQL-TYPE:SQL-SYMBOL :NAME "book" :TOKENS ("book")) :TYPE NIL :AUTO-INCREMENT NIL :PRIMARY-KEY NIL :NOT-NULL T)
+      Locals:
+        ARGS = (:TYPE NIL :AUTO-INCREMENT NIL :PRIMARY-KEY NIL ...)
+        COLUMN-NAME = #S(SXQL.SQL-TYPE:SQL-SYMBOL :NAME "book" :TOKENS ("book"))

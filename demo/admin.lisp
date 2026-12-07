@@ -24,21 +24,12 @@
 ;; So, for our application that does have the TITLE accessor for books
 ;; and NAME for tags, we don't have to specialize any print-record.
 
+;; no need:
 #+(or)
 (defmethod mito-admin::print-record ((o book))
   (or (title o)
       ;; and… just in case, print-object as it is,
       ;; (but remove the #< > of the lisp notation)
-      (clean-print-object (princ-to-string o))))
-
-#+(or)
-(defmethod mito-admin::print-record ((o shelf))
-  (or (name o)
-      (clean-print-object (princ-to-string o))))
-
-#+(or)
-(defmethod mito-admin::print-record ((o tag))
-  (or (name o)
       (clean-print-object (princ-to-string o))))
 
 ;;
