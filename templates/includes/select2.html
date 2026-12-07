@@ -2,8 +2,11 @@
   <label class="label" for="{{ name }}">{{ label }}</label>
 
   <select class="js-example-basic-multiple"
+          id="{{ id }}"
       name="{{ name }}"
-      multiple="multiple"
+          {% if multiple %}
+          multiple="multiple"
+          {% endif %}
       style="width: 100%">
 
     {% for tag in record-options %}

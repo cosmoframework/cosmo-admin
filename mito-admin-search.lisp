@@ -100,6 +100,10 @@ to join them with another filter."
 (defgeneric search-records (table q &key page page-size order-by)
   (:documentation "Search records in TABLE by the query Q (string).
 
+  When the query is blank (empty string or only whitespaces), return the first PAGE-SIZE records.
+  Otherwise, search query Q in the table's search fields (it can be a name or title and more
+  fields).
+
   :page-size defaults to *page-size*.
 
   :order-by can be a cons like '(:desc :id) or a string like \"-title\".")
@@ -113,14 +117,15 @@ to join them with another filter."
        (error "order-by must be a string where a minus sign is allowed, like \"-title\", or a cons with an order and a field name, for example: '(:desc :id)")))
     (let* ((search-fields (search-fields table))
            (offset (when page
-                     (* (1- page) page-size)))
-           (records nil))
-      (setf records
-            (select-query-by-fields table q search-fields
-                                    :offset offset
-                                    :limit page-size
-                                    :order-by order-by))
-      records)))
+                     (* (1- page) page-size))))
+      (cond
+        ((str:blankp q)
+         (mito:select-dao table (sxql:limit page-size)))
+        (t
+         (select-query-by-fields table q search-fields
+                                 :offset offset
+                                 :limit page-size
+                                 :order-by order-by))))))
 
 #+(or)
 (search-records 'cosmo-admin-demo:book "lisp" :order-by "-title")

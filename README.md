@@ -22,6 +22,8 @@ aka
 
     sbcl --load demo1.lisp
 
+and visit http://localhost:4284/admin/
+
 With Qlot, run
 
     qlot exec sbcl --load demo1.lisp

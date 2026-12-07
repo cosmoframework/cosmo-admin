@@ -110,3 +110,22 @@ Our api/tags JSON body:
   )
 
 |#
+
+(defun mito-results2select2 (records)
+  "Return a hash-table with \"results\" and each result has a key id and a key text.
+
+  Use PRINT-RECORD to get the record's text."
+  (loop for record in records
+        collect (dict "id" (mito:object-id record)
+                      "text" (print-record record))
+          into res
+        finally (return (dict "results" res))))
+
+(easy-routes:defroute api/search ("/cosmo-admin/api/search" :method :GET) (model q)
+  "Used for a select2 single selection (shelf)."
+  (log:info "API search on ~a for query ~s" model q)
+  (with-app ()
+    (let* ((table (alexandria:symbolicate (str:upcase model)))
+           (records (search-records table q :page-size 15)))
+      (log:info "found ~a results" (length records))
+      (shasht:write-json* (mito-results2select2 records) :stream nil))))

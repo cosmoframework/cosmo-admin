@@ -83,6 +83,14 @@ Create:
         parameters (could lower to 1 and maybe to 0).
       - [X] :select2 is inferred as soon as we registered a
         many-to-many relation with REGISTER-M2M.
+      - [-] we want a select2 for tags (or, a better example,
+        authors), to select 1 option, interactively, with choices that
+        we get from an API, that are not fully rendered in the HTML
+        (think tens of thousands of options).
+        - [X] the select2 for shelves uses the API
+        - [ ] the select2 for tags has the multiple="multiple"
+          attribute. Maybe it should be another widget type
+          altogether, like multiple-select2.
       - [ ] more input types and widgets: checkbox, email, image, url,
         week, password…
       - [ ] use =value= and =errors= for all widgets in =render-widget=.
@@ -111,7 +119,7 @@ Login:
     OpenBookStore, again. Contributions by gnuxie). <2024-07-31>
   - [X] templates
   - [ ] add access rights to all the admin dashboard routes
-  - [ ] add user logout dropdown in app
+  - [X] add user logout dropdown in app
 
 Actions:
 

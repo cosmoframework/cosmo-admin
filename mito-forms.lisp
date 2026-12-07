@@ -366,6 +366,7 @@ READ-DATE            -> :DATE
   (defmethod mito-admin::widgets ((form book-form))
     (dict 'tags (list :widget :select2
                       ;; widget options:
+                      ;; :multiple t  ;; is inferred
                       :all-options-function (lambda () (mito:select-dao 'tag))
                       :record-options-function #'tags)))
 
@@ -542,6 +543,9 @@ READ-DATE            -> :DATE
 
 
 (defmethod render-widget (form field (widget (eql :select2)) &key name record errors value)
+  "Render a select2 widget.
+
+  It can be an interactive select of one or multiple option(s)."
   (declare (ignorable name))
   ;; See the demo for an example and more comments.
   ;;
@@ -552,18 +556,22 @@ READ-DATE            -> :DATE
   (let* (;; Get all the select2 input options:
          ;; example: (mito:select-dao 'cosmo-admin-demo::tag))
          (widget-options (gethash field (mito-admin:widgets form)))
+         ;; the plist contains more default options (is it a multiple select2?)
+         (m2m-plist (find-m2m-by-model-and-slot-name form field))
          (all-options (funcall (or (getf widget-options :all-options-function)
                                    (all-options-function form field)
                                    (error "We could not find how to get all record options. Please set the :all-options-function function in the widget options."))))
          ;; Get the current record options.
          ;; We could check if FIELD (aka TAGS) is a bound function (like we do in SLOT-VALUE?).
          ;; So far, let's be explicit.
-         (record-options (funcall
-                          (or
-                           (getf widget-options :record-options-function)
-                           (record-options-function form field)
-                           (error "We could not find how to get the record options. Please set the :record-options-function function in the widget options."))
-                          record))
+         (record-options
+           (when record
+             (funcall
+              (or
+               (getf widget-options :record-options-function)
+               (record-options-function form field)
+               (error "We could not find how to get the record options. Please set the :record-options-function function in the widget options."))
+              record)))
          ;; example: (cosmo-admin-demo::tags record)
          ;; with our TAGS function (not generic but guessable).
          ;;
@@ -571,6 +579,10 @@ READ-DATE            -> :DATE
          (remaining-options (set-difference all-options record-options :key #'mito:object-id)))
     (djula:render-template* mito-admin::*template-select2-input* nil
                             :name field
+                            :id (symbol-name (gensym "SELECT2-"))
+                            :multiple (or
+                                       (getf widget-options :multiple)
+                                       (getf m2m-plist :multiple))
                             :record-options record-options
                             :remaining-options remaining-options
                             :record record
@@ -1004,7 +1016,11 @@ READ-DATE            -> :DATE
               :constructor constructor
               :table-name table-name
               :slot-name slot-name
-              :updator updator)
+              :updator updator
+
+              ;; default options:
+              :multiple t  ;; this is a select2 with multiple choices.
+              )
          *m2m-relations*))
 
 
@@ -1327,7 +1343,7 @@ READ-DATE            -> :DATE
            (direct-params (replace-related-objects table params))
            (keywords (params-keywords direct-params))
            (params-symbols-alist (params-symbols-alist direct-params))
-           (inputs (collect-slot-inputs form fields :values params-symbols-alist))
+           (inputs (collect-slot-inputs form fields :record record :values params-symbols-alist))
            ;; help preserve order? nope.
            (fields/values (merge-fields-and-params fields params-symbols-alist))
            (record-provided (and record))

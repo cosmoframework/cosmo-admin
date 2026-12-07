@@ -18,7 +18,7 @@
    ;; This by default will exclude internal DB fields such as shelf-id.
    :exclude-fields '(title-ascii)
 
-   ;; We can define what fields to search on when the user filters records with the searc input.
+   ;; We can define what fields to search on when the user filters records with the search input.
    ;; The default is to use the fields TITLE and NAME if they exist.
    ;; So we don't need to specify it here.
    ;; :search-fields '(title)
@@ -82,12 +82,30 @@
         ;; "shelf" is a related column, so a :select is the default. No need to specify it here.
         ;; 'shelf (list :widget :select)
 
+        'shelf (list :widget :select2
+                     ;; :multiple nil  ;; a select2 is multiple by default when registering a m2m relation.
+                    ;; Some widget options.
+                    ;; By default, we use the many-to-many relations defined with register-m2m
+                    ;; and their keys :table-name and :slot-name
+                    ;; to automatically infer how to get all options (here: all tags),
+
+                    :all-options-function (lambda () (mito:select-dao 'shelf))
+
+                    ;; and how to get a record's current options (here: a book's tags).
+                    ;; So, these two parameters are optional.
+
+                     :record-options-function (lambda (record)
+                                                (list (shelf record)))
+
+        )
+
         ;; We want to use a select2 widget to render the many tags a book can have.
         ;; Our BOOK class defines the slot TAGS (that's the field name the methods specialize on)
         ;; and we defined a TAGS function, to get a record's current tags.
         ;;
         ;; 'tags (list :widget :select2
                     ;; Some widget options.
+                    ;; :multiple t  ;; it is inferred when registering the m2m relation.
                     ;; By default, we use the many-to-many relations defined with register-m2m
                     ;; and their keys :table-name and :slot-name
                     ;; to automatically infer how to get all options (here: all tags),

@@ -51,10 +51,11 @@
       return null;
   };
 
-  function setupTags () {
+  function setupAllSelect2s () {
 
-    // Enable the select2 widget,
-    // add an event listener to save changes on the fly.
+    // Enable the select2 widget(s).
+    // If it is a multiple select2,
+    // add an event listener to save changes on the fly
     //
     // We don't get the list of tags choices asynchronously (see select2.html, they are
     // rendered at template rendering),
@@ -68,65 +69,103 @@
 
         // xxx: check if it works with more than one widget on the page (looks like it should).
 
-        $('.js-example-basic-multiple').select2({
-            closeOnSelect: false,
-            tags: true,
-            // We can use its ajax property, in that case typing fires an ajax query (awesome),
-            // so we can create a tag on the fly only when editing a record (not creating).
-        });
+        var allSelect2s = $('.js-example-basic-multiple');
 
-        var $eventSelect = $('.js-example-basic-multiple');
+        var list_of_select2_ids = [];
+        var i = -1, len = allSelect2s.length;
+        for(i; ++i < len;){
+            list_of_select2_ids.push(allSelect2s[i].id);
+        }
+        console.log("--- list of select2 ids: ", list_of_select2_ids);
 
-        $eventSelect.on("change", function (e) {
-            console.log("tags changed", $eventSelect.val());
+        for (const id of list_of_select2_ids) {
 
-            /* console.log(" --- event target? ", e.currentTarget); */
-            let model_name = e.currentTarget.name;
-            let table_name = "{{ table }}";
+            var currentSelect2 = $("#" + id);
+            console.log("----- currentSelect2: ", currentSelect2);
 
-            let values = JSON.stringify($eventSelect.val());
-            let api_token = window.document.getElementById('api_token');
-            if (api_token) {
-                api_token = api_token.textContent;
-            }
-            let body = {
-                'table_name': table_name,  // for ex "BOOK"
-                'slot_name': model_name,   // for ex "TAGS"
-                'pk': url_id(window.location.pathname),
-                /* data: either each tag's ID, either the new user input. */
-                'data': $eventSelect.val(),
-            };
+            // currentSelect2 is an object, access [0] to manipulate one object,
+            // keep it as is for JQuery functions
+            var is_multiple = currentSelect2[0].attributes.getNamedItem("multiple");
 
-            let url = "/cosmo-admin/api/m2m/update/";
-            fetch(url, {
-                method: "POST",
-                /* body: values, */
-                body: JSON.stringify(body),
-                // auth tokens are included.
-                headers: {
-                    "Content-Type": "application/json",
-                }
-            })
-                .then( (response) => {
-                    console.log(response);
-                    response.json().then( (data) =>  {
-                        if (data.status != 200) {
-                            Notiflix.Notify.Warning(data.message);
-                        }
-                    });
-                })
-                .catch((error) => {
-                    console.error(error);
-                    Notiflix.Notify.Warning(error.message);
+
+            if( is_multiple ){
+
+                console.log("----- setting up a multiple select2…");
+
+                currentSelect2.select2({
+                    closeOnSelect: false,
+                    tags: true,
+                    // We can use its ajax property, in that case typing fires an ajax query (awesome),
+                // so we can create a tag on the fly only when editing a record (not creating).
                 });
 
-        }); // $eventSelect
+                currentSelect2.on("change", function (e) {
+                    console.log("tags changed", currentSelect2.val());
 
-  });  // document.ready
+                    /* console.log(" --- event target? ", e.currentTarget); */
+                    let model_name = e.currentTarget.name;
+                    let table_name = "{{ table }}";
+
+                    let values = JSON.stringify(currentSelect2.val());
+                    let api_token = window.document.getElementById('api_token');
+                    if (api_token) {
+                        api_token = api_token.textContent;
+                    }
+                    let body = {
+                        'table_name': table_name,  // for ex "BOOK"
+                        'slot_name': model_name,   // for ex "TAGS"
+                        'pk': url_id(window.location.pathname),
+                        /* data: either each tag's ID, either the new user input. */
+                        'data': currentSelect2.val(),
+                    };
+
+                    let url = "/cosmo-admin/api/m2m/update/";
+                    fetch(url, {
+                        method: "POST",
+                        /* body: values, */
+                        body: JSON.stringify(body),
+                        // auth tokens are included.
+                        headers: {
+                            "Content-Type": "application/json",
+                        }
+                    })
+                        .then( (response) => {
+                            console.log(response);
+                            response.json().then( (data) =>  {
+                                if (data.status != 200) {
+                                    Notiflix.Notify.Warning(data.message);
+                                }
+                            });
+                        })
+                        .catch((error) => {
+                            console.error(error);
+                            Notiflix.Notify.Warning(error.message);
+                        });
+
+                }); // set on change event
+            }  // is_multiple
+
+            else {
+                var model_name = currentSelect2[0].attributes.getNamedItem("name").value;
+                console.log("---- setting up a one-option select with ajax search, for model ", model_name);
+
+                currentSelect2.select2({
+                    closeOnSelect: true,
+                    tags: false,
+                    ajax: {
+                        url: '/cosmo-admin/api/search?model=' + model_name,
+                        dataType: 'json'
+                        // Additional AJAX parameters go here; see the end of this page for the full code of this example
+                    }
+                });
+
+            }  // not multiple
+
+        } // loop
+    });  // document.ready
   };
 
-
-  setupTags();
+  setupAllSelect2s();
 
 </script>
 
