@@ -105,4 +105,4 @@
 ;;; Optional: show other columns in the search results.
 ;;;
 (defmethod mito-admin:additional-search-columns ((table (eql 'book)))
-  '(shelf mito.dao.mixin::created-at read-date))
+  '(shelf mito.dao.mixin::created-at read-date tags))
