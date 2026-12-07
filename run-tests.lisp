@@ -1,5 +1,5 @@
 
-(load "mito-admin.asd")
+(load "cosmo-admin.asd")
 (load "demo/cosmo-admin-demo.asd")
 
 (ql:quickload '("cosmo-admin-demo"
@@ -10,4 +10,4 @@
 
 (load "tests.lisp")
 
-(mito-admin-tests::main)
+(cosmo-admin-tests::main)

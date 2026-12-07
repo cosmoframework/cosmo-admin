@@ -98,7 +98,7 @@
     ;; If we used Mito only, this column could be optional, we could do everything with the intermediate table
     ;; and a method that collects the tags for a book.
     ;;
-    ;; But for mito-admin to infer this slot can be a many-to-many relation,
+    ;; But for cosmo-admin to infer this slot can be a many-to-many relation,
     ;; we need a "tags" slot to see a "tags" widget in the app
     ;; and a "book-tags" intermediate table.
     ;;
@@ -151,7 +151,7 @@
 
   The shelf refers to another table.
 
-  After modification of the DB schema, run (mito-admin::migrate-all)."))
+  After modification of the DB schema, run (cosmo-admin::migrate-all)."))
 
 (defclass book-tags ()
   ((book :col-type book

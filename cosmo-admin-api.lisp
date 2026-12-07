@@ -1,4 +1,4 @@
-(in-package :mito-admin)
+(in-package :cosmo-admin)
 
 ;; API endpoint to update the many-to-many relationships.
 ;;

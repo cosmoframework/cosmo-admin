@@ -1,7 +1,7 @@
-(uiop:define-package mito-admin-tests
+(uiop:define-package cosmo-admin-tests
     (:use :cl))
 
-(in-package :mito-admin-tests)
+(in-package :cosmo-admin-tests)
 
 #+(or)
 (setf fiveam:*run-test-when-defined* t)
@@ -22,7 +22,7 @@
 
     (format t "~&connecting to in-memory SQLite…~&")
     ;; move CONNECT in core.
-    (mito-admin::connect :db-name #p":memory:" :driver :sqlite3)
+    (cosmo-admin::connect :db-name #p":memory:" :driver :sqlite3)
 
     (unwind-protect
          (progn
@@ -76,19 +76,19 @@
   ;;
   ;; forbidden string: fail.
   (fiveam:is-false
-   (mito-admin::validate-collect-slot-inputs (make-instance 'cosmo-admin-demo::book-form) '((cosmo-admin-demo::title . "test"))))
+   (cosmo-admin::validate-collect-slot-inputs (make-instance 'cosmo-admin-demo::book-form) '((cosmo-admin-demo::title . "test"))))
 
   ;; Empty string: fail.
   (fiveam:is-false
-   (mito-admin::validate-collect-slot-inputs (make-instance 'cosmo-admin-demo::book-form) '((cosmo-admin-demo::title . ""))))
+   (cosmo-admin::validate-collect-slot-inputs (make-instance 'cosmo-admin-demo::book-form) '((cosmo-admin-demo::title . ""))))
 
   ;; Blank string: fail.
   (fiveam:is-false
-   (mito-admin::validate-collect-slot-inputs (make-instance 'cosmo-admin-demo::book-form) '((cosmo-admin-demo::title . "   "))))
+   (cosmo-admin::validate-collect-slot-inputs (make-instance 'cosmo-admin-demo::book-form) '((cosmo-admin-demo::title . "   "))))
 
   ;; OK normal case
   (fiveam:is-true
-   (mito-admin::validate-collect-slot-inputs (make-instance 'cosmo-admin-demo::book-form) '((cosmo-admin-demo::title . "a correct title"))))
+   (cosmo-admin::validate-collect-slot-inputs (make-instance 'cosmo-admin-demo::book-form) '((cosmo-admin-demo::title . "a correct title"))))
   )
 
 

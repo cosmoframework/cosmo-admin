@@ -4,18 +4,18 @@
 ;; adapted calls to login, user-name
 ;;
 
-(uiop:define-package :mito-admin-auth-web/v1
+(uiop:define-package :cosmo-admin-auth-web/v1
     (:use :cl)
   (:import-from :easy-routes
                 :defroute)
-  (:import-from :mito-admin
+  (:import-from :cosmo-admin
                 :render-app-template))
 
-(in-package :mito-admin-auth-web/v1)
+(in-package :cosmo-admin-auth-web/v1)
 
 ;; also done in admin-tables… see who's loaded first.
 (djula:add-template-directory
- (print (asdf:system-relative-pathname "mito-admin" "templates/")))
+ (print (asdf:system-relative-pathname "cosmo-admin" "templates/")))
 
 (defparameter +login.html+ (djula:compile-template* "login.html"))
 (defparameter +base.html+ (djula:compile-template* "base.html"))
@@ -27,7 +27,7 @@
       "# no session #"))
 
 (defun web-login (email password)
-  (let ((user (mito-admin-auth/v1::login email password)))
+  (let ((user (cosmo-admin-auth/v1::login email password)))
     (when user
       (setf (hunchentoot:session-value :user) user))))
 
@@ -40,7 +40,7 @@
 ;; (defparameter +login.html+ (djula:compile-template* "login.html"))
 
 (djula:def-filter :user-name (user)
-  (mito-admin-auth/v1::user-name user))
+  (cosmo-admin-auth/v1::user-name user))
 
 (djula:def-filter :user-roles (user)
   ;; iterate the roles, convert them to lower case and ensure there's a trailing comma.

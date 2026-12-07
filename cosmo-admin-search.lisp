@@ -1,5 +1,5 @@
 
-(in-package :mito-admin)
+(in-package :cosmo-admin)
 
 (defparameter *page-size* 50
   "Default page size of search results.")

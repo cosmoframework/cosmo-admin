@@ -1,4 +1,4 @@
-(in-package :mito-admin)
+(in-package :cosmo-admin)
 
 ;;; Functions to deal with single records.
 ;;; (more are in mito-forms)

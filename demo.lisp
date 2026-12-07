@@ -5,7 +5,7 @@
   (asdf:load-asd "~/projets/cosmoframework/src/pagination/cosmo-pagination.asd")
   )
 
-(load "mito-admin.asd")
+(load "cosmo-admin.asd")
 (load "demo/cosmo-admin-demo.asd")
 
 (handler-bind ((error (lambda (c)

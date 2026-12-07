@@ -4,7 +4,7 @@
 (defun openbookstore::render-index ()
   (openbookstore.models::render-index))
 
-(in-package :mito-admin)
+(in-package :cosmo-admin)
 
 ;;; Djula filters
 
@@ -25,11 +25,11 @@
 
 (defmacro with-app ((&optional name) &body body)
   "Run BODY under our app registered with REGISTER-APP."
-  ;; However, the Djula templates are rendered in mito-admin and not the demo,
+  ;; However, the Djula templates are rendered in cosmo-admin and not the demo,
   ;; so that it can access print-record and other methods… (see render-app-template).
   ;; Fix the mess?
   ;;
-  ;; The issue is manipulating symbols, in the mito-admin package,
+  ;; The issue is manipulating symbols, in the cosmo-admin package,
   ;; that exist in another package/app.
   ;; Instead of alexandria:symbolicate we'd need (find-symbol "BOOK" *my-app-package*).
   ;; The crux of the issue is slot-value obj slot:
@@ -58,21 +58,21 @@
   - request-uri
   - *app-package* as a readable string (for the templates' title)
 
-  The Djula templates are rendered inside the mito-admin package context, so than it can access the print-record methods, and all."
+  The Djula templates are rendered inside the cosmo-admin package context, so than it can access the print-record methods, and all."
   (let ((template-arguments
           (list*
            :app-name (app-name)
-           :current-user (mito-admin-auth-web/v1::current-user)
+           :current-user (cosmo-admin-auth-web/v1::current-user)
            :current-user-roles (mapcar #'string-downcase
                                        (can:user-roles
-                                        (mito-admin-auth-web/v1::current-user)))
+                                        (cosmo-admin-auth-web/v1::current-user)))
            :request-uri (if (boundp 'hunchentoot:*request*)
                             (hunchentoot:request-uri*)
                             "# no request #")
            template-arguments)))
-    ;; package handling: the print-record methods are in the :mito-admin package,
+    ;; package handling: the print-record methods are in the :cosmo-admin package,
     ;; not in the demo.
-    (let ((djula:*template-package* (find-package :mito-admin)))
+    (let ((djula:*template-package* (find-package :cosmo-admin)))
       (apply (alexandria:curry #'djula:render-template* template stream)
              template-arguments))))
 
@@ -81,7 +81,7 @@
   ;; Set up roles and rights.
   ;;
 
-  (mito-admin-auth/v1::define-role-access protected-route :view :editor)
+  (cosmo-admin-auth/v1::define-role-access protected-route :view :editor)
 
 ;; Now protect each route with
 ;; :decorators ((@check-roles protected-route))
@@ -90,7 +90,7 @@
 ;; TODO: ajouter droit d'accès à toutes les routes.
 
 (defroute route-admin-index ("/admin/" :method :get
-                                                   :decorators ((mito-admin-auth-web/v1::@check-roles protected-route))
+                                                   :decorators ((cosmo-admin-auth-web/v1::@check-roles protected-route))
                                                    ) ()
   "Admin index: show our database tables and a simple dashboard."
   (with-app ()
@@ -101,7 +101,7 @@
 
 (defroute route-admin-table ("/admin/:table"
                              :method :get
-                             :decorators ((mito-admin-auth-web/v1::@check-roles protected-route)))
+                             :decorators ((cosmo-admin-auth-web/v1::@check-roles protected-route)))
     (q (page :parameter-type 'integer) (page-size :parameter-type 'integer))
   "List this table's records with pagination."
   (with-app ()

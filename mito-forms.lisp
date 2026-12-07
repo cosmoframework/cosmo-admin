@@ -1,5 +1,5 @@
 
-(in-package :mito-admin)
+(in-package :cosmo-admin)
 
 
 #|
@@ -38,7 +38,7 @@ The object is a STANDARD-OBJECT of type MITO.DAO.COLUMN:DAO-TABLE-COLUMN-CLASS.
 
 
 List of slot names with normal MOP:
-(using the slots variable from mito-admin.lisp)
+(using the slots variable from cosmo-admin.lisp)
 
 (mapcar #'mopp:slot-definition-name slots)
 (COSMO-ADMIN-DEMO::TITLE COSMO-ADMIN-DEMO::SHELF COSMO-ADMIN-DEMO::SHELF-ID
@@ -144,7 +144,7 @@ but not (or null shelf) like with COL-TYPE.
 
 ;; We add a couple macros to automatically create a <table>-form class for tables.
 (defmacro define-form (table)
-  `(defclass ,(alexandria:symbolicate table "-FORM") (mito-admin::form)
+  `(defclass ,(alexandria:symbolicate table "-FORM") (cosmo-admin::form)
      ()
      (:default-initargs
       :model ',table)))
@@ -173,7 +173,7 @@ but not (or null shelf) like with COL-TYPE.
             ;; Use direct slots.
             ;; If we asked all slot names, we'd get MITO.DAO.MIXIN::SYNCED and the like.
             ;; Also, later on in FORM-FIELDS, we exclude some fields (the ones in -ID etc).
-            (mito-admin::class-direct-slot-names model)))))
+            (cosmo-admin::class-direct-slot-names model)))))
 
 (defun exclude-fields-from-list (fields)
   "Exclude a field whose name ends in -ID if and only if its base name is a field
@@ -213,7 +213,7 @@ but not (or null shelf) like with COL-TYPE.
 (fiveam:def-test exclude-fields-with-id-suffix ()
   ;; A list of symbols with fully-qualified names:
   ;; (this creates an un-needed symbol)
-  (let ((fields '(mito-admin::form mito-admin::form-id)))
+  (let ((fields '(cosmo-admin::form cosmo-admin::form-id)))
     (fiveam:is (= 1
                   (length
                    (exclude-fields-from-list fields))))))
@@ -308,7 +308,7 @@ A developer utility.
 
 Example:
 
-  (mito-admin::print-widgets 'book-form)
+  (cosmo-admin::print-widgets 'book-form)
 
 Widgets used for a #<BOOK-FORM {120643B5E3}> :
 TITLE                -> :TEXT
@@ -363,7 +363,7 @@ READ-DATE            -> :DATE
 
   Example configuration with WIDGETS:
 
-  (defmethod mito-admin::widgets ((form book-form))
+  (defmethod cosmo-admin::widgets ((form book-form))
     (dict 'tags (list :widget :select2
                       ;; widget options:
                       ;; :multiple t  ;; is inferred
@@ -512,7 +512,7 @@ READ-DATE            -> :DATE
   where 'book is our model, referenced in the m2m plist in :table-name,
   and 'tags is in :slot-name:
 
-  (mito-admin::find-m2m-by-model-and-slot-name 'cosmo-admin-demo::book 'cosmo-admin-demo::tags)
+  (cosmo-admin::find-m2m-by-model-and-slot-name 'cosmo-admin-demo::book 'cosmo-admin-demo::tags)
 
   =>  (:MODEL COSMO-ADMIN-DEMO:BOOK :HAS-MANY COSMO-ADMIN-DEMO::TAG :THROUGH
  COSMO-ADMIN-DEMO::BOOK-TAGS :CONSTRUCTOR
@@ -555,7 +555,7 @@ READ-DATE            -> :DATE
   ;; There are no more widget options.
   (let* (;; Get all the select2 input options:
          ;; example: (mito:select-dao 'cosmo-admin-demo::tag))
-         (widget-options (gethash field (mito-admin:widgets form)))
+         (widget-options (gethash field (cosmo-admin:widgets form)))
          ;; the plist contains more default options (is it a multiple select2?)
          (m2m-plist (find-m2m-by-model-and-slot-name form field))
 
@@ -586,7 +586,7 @@ READ-DATE            -> :DATE
          ;; (remaining-options (set-difference all-options record-options :key #'mito:object-id))
          )
 
-    (djula:render-template* mito-admin::*template-select2-input* nil
+    (djula:render-template* cosmo-admin::*template-select2-input* nil
                             :name field
                             ;; The model isn't the field:
                             ;; for a book, TAGS is the relation slot field, TAG is its model.
@@ -609,14 +609,14 @@ READ-DATE            -> :DATE
 
 #+(or)
 (with-app (*app-package*)
-  (mito-admin::render-widget (make-instance 'cosmo-admin-demo::book-form) 'tags :select2))
+  (cosmo-admin::render-widget (make-instance 'cosmo-admin-demo::book-form) 'tags :select2))
 
 
 #+(or)
 (with-app (:cosmo-admin-demo)
   (let ((record (mito:find-dao 'cosmo-admin-demo::book))
         (form (make-form "book")))
-    (mito-admin::render-form-field form 'tags :record record)))
+    (cosmo-admin::render-form-field form 'tags :record record)))
 
 ;; output is: HTML with select options.
 
@@ -625,7 +625,7 @@ READ-DATE            -> :DATE
   (with-app (:cosmo-admin-demo)
     (let ((record (mito:find-dao 'cosmo-admin-demo::book))
           (form (make-form "book")))
-      (let ((html (mito-admin::render-form-field form 'tags :record record)))
+      (let ((html (cosmo-admin::render-form-field form 'tags :record record)))
         (fiveam:is (str:containsp "<option value=" html))))))
 
 
@@ -765,7 +765,7 @@ READ-DATE            -> :DATE
 
   when testing manually, ensure you are in the app package, use WITH-APP."
   ;; Normally, getting here all the form classes were already created,
-  ;; either with a defclass subclassing mito-admin::form,
+  ;; either with a defclass subclassing cosmo-admin::form,
   ;; either with DEFINE-FORM and DEFINE-FORMS.
   ;;
   ;; To check if a class exists, once again, beware of the current package.
@@ -928,7 +928,7 @@ READ-DATE            -> :DATE
     column-type))
 
 #++
-(mito-admin::field-type 'cosmo-admin-demo::book 'cosmo-admin-demo::review)
+(cosmo-admin::field-type 'cosmo-admin-demo::book 'cosmo-admin-demo::review)
 ;; :TEXT
 
 
@@ -969,13 +969,13 @@ READ-DATE            -> :DATE
 ;; (mapcar #'mito.class:table-column-type *)
 
 #+(or)
-(mito-admin::field-is-related-column 'cosmo-admin-demo::book 'cosmo-admin-demo::shelf)
+(cosmo-admin::field-is-related-column 'cosmo-admin-demo::book 'cosmo-admin-demo::shelf)
 ;; => COSMO-ADMIN-DEMO::SHELF
 
 ;; same as:
 #+(or)
 (let ((*package* (find-package 'cosmo-admin-demo)))
-  (mito-admin::field-is-related-column 'cosmo-admin-demo::book 'cosmo-admin-demo::shelf))
+  (cosmo-admin::field-is-related-column 'cosmo-admin-demo::book 'cosmo-admin-demo::shelf))
 ;; => COSMO-ADMIN-DEMO::SHELF
 
 #+test-cosmo-admin-demo
@@ -988,7 +988,7 @@ READ-DATE            -> :DATE
 (assert
  (equal
   'COSMO-ADMIN-DEMO::BOOK-TAGS
-  (mito-admin::field-is-related-column 'cosmo-admin-demo::book 'cosmo-admin-demo::tags)))
+  (cosmo-admin::field-is-related-column 'cosmo-admin-demo::book 'cosmo-admin-demo::tags)))
 
 
 ;;;
@@ -1129,7 +1129,7 @@ READ-DATE            -> :DATE
           return m2m))
 
 #+(or)
-(mito-admin::find-m2m-by-model-and-slot-name 'cosmo-admin-demo::book 'cosmo-admin-demo::tags)
+(cosmo-admin::find-m2m-by-model-and-slot-name 'cosmo-admin-demo::book 'cosmo-admin-demo::tags)
 
 
 (defun replace-related-objects (table params)

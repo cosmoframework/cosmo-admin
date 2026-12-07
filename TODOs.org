@@ -110,7 +110,7 @@ Demo:
 - [X] demo project with a couple tables and fields
   - [X] decouple the POC from openbookstore. Shit that wasn't that
     easy. <2024-03-21>
-- [-] display the app name instead of mito-admin
+- [-] display the app name instead of cosmo-admin
   - [X] in the browser's title
   - [ ] make the footer optional.
 

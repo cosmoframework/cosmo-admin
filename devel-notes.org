@@ -4,7 +4,7 @@ status: OK with QL dist 2026-11
 
 Clavier PR: https://github.com/mmontone/clavier/pull/13 <2026-04-30>
 
-(defmethod mito-admin::validators ((obj (eql 'book)))
+(defmethod cosmo-admin::validators ((obj (eql 'book)))
   (serapeum:dict 'title (list
                          (clavier:~= "test"
                                      "this title is too common, please change it!")

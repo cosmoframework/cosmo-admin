@@ -10,10 +10,10 @@
 (require :asdf)
 (in-package :asdf-user)
 
-(defsystem "mito-admin"
+(defsystem "cosmo-admin"
   :version "0.1"
   :author "vindarel"
-  :license "AGPL3 and commercial"
+  :license "AGPLv3"
   :description ""
   :homepage ""
   :bug-tracker ""
@@ -49,23 +49,23 @@
                ;; :openbookstore
                )
   :components ((:file "packages")
-               (:file "mito-admin-parameters")
-               (:file "mito-admin-auth")
+               (:file "cosmo-admin-parameters")
+               (:file "cosmo-admin-auth")
                (:file "mito-database")
-               (:file "mito-admin-auth-web")
-               (:file "mito-admin-tables")
-               (:file "mito-admin-search")
-               (:file "mito-admin-records")
-               (:file "mito-admin")
-               (:file "mito-admin-routes")
-               (:file "mito-admin-api")
+               (:file "cosmo-admin-auth-web")
+               (:file "cosmo-admin-tables")
+               (:file "cosmo-admin-search")
+               (:file "cosmo-admin-records")
+               (:file "cosmo-admin")
+               (:file "cosmo-admin-routes")
+               (:file "cosmo-admin-api")
                (:file "mito-validation")
                (:file "mito-forms")
                ))
 
-(defsystem "mito-admin/tests"
+(defsystem "cosmo-admin/tests"
   :depends-on (
-               :mito-admin
+               :cosmo-admin
                :dexador
                :fiveam)
   )

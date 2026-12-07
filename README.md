@@ -1,8 +1,8 @@
-# mito-admin
+# cosmo-admin
 
 > generate a CRUD database admin dashboard.
 
-![](mito-admin.png)
+![](cosmo-admin.png)
 
 features: see TODOs.org
 
@@ -32,7 +32,7 @@ When ready, you'll see a message giving you the application port:
 
     Application started on port 4285.
 
-To load it manually from your editor, load `mito-admin.asd` then
+To load it manually from your editor, load `cosmo-admin.asd` then
 `demo/cosmo-admin-demo.asd`, quickload the project, run its
 `start-app` function (see `web.lisp`).
 
@@ -67,12 +67,12 @@ It will install dependencies with Roswell (so it might re-compile them again if 
 Run
 
     (setf codex:*skip-undocumented* t)
-    (codex:document :mito-admin)
+    (codex:document :cosmo-admin)
 
 Codex:
 
 - no cross-references?
-- I can't render symbols of mito-admin…
+- I can't render symbols of cosmo-admin…
 
 Et sphinxcontrib ?
 

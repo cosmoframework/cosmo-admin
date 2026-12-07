@@ -1,12 +1,12 @@
 
 (in-package :cosmo-admin-demo)
 
-(defmethod mito-admin::validators ((obj (eql 'book)))
+(defmethod cosmo-admin::validators ((obj (eql 'book)))
   "To validate a book:
 
   - its title should not be equal to \"test\".
 
-  Beware that we override the method MITO-ADMIN::VALIDATORS."
+  Beware that we override the method COSMO-ADMIN::VALIDATORS."
   (serapeum:dict 'title (list
                          (clavier:~= "test"
                                      "this title is too common, please change it!")
@@ -21,16 +21,16 @@
 
 #+(or)
 ;; Must return NIL and the HTML contains a validation error:
-(mito-admin::validate-collect-slot-inputs (make-instance 'cosmo-admin-demo::book-form) '((cosmo-admin-demo::title . "test")))
+(cosmo-admin::validate-collect-slot-inputs (make-instance 'cosmo-admin-demo::book-form) '((cosmo-admin-demo::title . "test")))
 
 ;; Empty string:
 #+(or)
-(mito-admin::validate-collect-slot-inputs (make-instance 'cosmo-admin-demo::book-form) '((cosmo-admin-demo::title . "")))
+(cosmo-admin::validate-collect-slot-inputs (make-instance 'cosmo-admin-demo::book-form) '((cosmo-admin-demo::title . "")))
 
 ;; Blank string:
 #+(or)
-(mito-admin::validate-collect-slot-inputs (make-instance 'cosmo-admin-demo::book-form) '((cosmo-admin-demo::title . "   ")))
+(cosmo-admin::validate-collect-slot-inputs (make-instance 'cosmo-admin-demo::book-form) '((cosmo-admin-demo::title . "   ")))
 
 ;; OK normal test:
 #+(or)
-(mito-admin::validate-collect-slot-inputs (make-instance 'cosmo-admin-demo::book-form) '((cosmo-admin-demo::title . "a correct title")))
+(cosmo-admin::validate-collect-slot-inputs (make-instance 'cosmo-admin-demo::book-form) '((cosmo-admin-demo::title . "a correct title")))

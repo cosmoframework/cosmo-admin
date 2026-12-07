@@ -1,4 +1,4 @@
-(in-package :mito-admin)
+(in-package :cosmo-admin)
 
 ;; variables and parameters used throughout the admin files.
 ;;
@@ -7,7 +7,7 @@
 (defvar *app-package* *package*
   "The app package name.
 
-  It is necessary to register our app package, because many functions and methods manipulate symbols: in /admin/:table/:id, table is turned to the 'BOOK symbol, and this symbol exists in the application, not in mito-admin where the route is defined.")
+  It is necessary to register our app package, because many functions and methods manipulate symbols: in /admin/:table/:id, table is turned to the 'BOOK symbol, and this symbol exists in the application, not in cosmo-admin where the route is defined.")
 
 (defun register-app (name)
   "Register the admin app. Required step.
@@ -18,7 +18,7 @@
 
   Example:
 
-    (mito-admin:register-app :cosmo-admin-demo)
+    (cosmo-admin:register-app :cosmo-admin-demo)
    "
   ;; We then use find-package.
   (setf *app-package* name))

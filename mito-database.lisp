@@ -1,4 +1,4 @@
-(in-package :mito-admin)
+(in-package :cosmo-admin)
 
 
 (defparameter *db-name* "db.db"
@@ -21,7 +21,7 @@
   "Create our application DB tables, as well as the required users and roles tables."
   (unless mito:*connection*
     (error "Please connect to the DB."))
-  (mapcar #'mito:ensure-table-exists (mito-admin::db-tables)))
+  (mapcar #'mito:ensure-table-exists (cosmo-admin::db-tables)))
 
 (defun migrate-all ()
   "Migrate the tables after we changed the class definitions."
@@ -30,7 +30,7 @@
   (unless mito:*connection*
     (error "Please connect to the DB."))
   (ensure-tables-exist)
-  (mapcar #'mito:migrate-table (mito-admin::db-tables)))
+  (mapcar #'mito:migrate-table (cosmo-admin::db-tables)))
 
 (defun connect (&key (db-name *db-name*) (app *app-package*)
                   (driver :sqlite3))
@@ -42,11 +42,11 @@
    DRIVER: defaults to :sqlite3. See Mito/cl-dbi options.
 
    Create the database if necessary,
-   ensure all the application tables exist (see MITO-ADMIN::TABLES),
+   ensure all the application tables exist (see COSMO-ADMIN::TABLES),
    migrate tables,
    create users and roles.
 
-  XXX: we look for mito-admin/demo/db.db"
+  XXX: we look for cosmo-admin/demo/db.db"
   ;; also use mito:*connection*
   (let ((file (if (in-memory-p db-name)
                   db-name
@@ -67,15 +67,15 @@
     ;; XXX: the user should not have to type this ceremony.
     ;; users and roles:
     (log:info "creating users and roles tables…")
-    (mito-admin-auth/v1::ensure-users-and-roles)
+    (cosmo-admin-auth/v1::ensure-users-and-roles)
 
     ;; create base roles.
     (log:info "creating base roles…")
-    (mito-admin-auth/v1::bootstrap-base-roles)
+    (cosmo-admin-auth/v1::bootstrap-base-roles)
 
     (when db-exists-p
       (migrate-all)
-      (mito-admin-auth/v1::migrate-users-and-roles))
+      (cosmo-admin-auth/v1::migrate-users-and-roles))
     ))
 
 (defun disconnect ()

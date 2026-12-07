@@ -6,7 +6,7 @@
 ;;
 
 ;; This overrides the method. We might want to specialize for a given admin app.
-(defmethod mito-admin::tables ()
+(defmethod cosmo-admin::tables ()
   '(
     book
     shelf
@@ -23,5 +23,5 @@
 ;; Create a demo user.
 ;; (just call this manually if needed)
 (defun create-base-superuser ()
-  (mito-admin-auth/v1::create-superuser "demo" "demo@demo.com" "demo"))
+  (cosmo-admin-auth/v1::create-superuser "demo" "demo@demo.com" "demo"))
 

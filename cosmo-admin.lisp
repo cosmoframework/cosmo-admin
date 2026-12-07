@@ -1,4 +1,4 @@
-(in-package :mito-admin)
+(in-package :cosmo-admin)
 
 ;; Functions to introspect a model's columns types (:varchar, :timestamp, a relation…),
 ;; to infer how to print them to the user (the book page),
@@ -116,7 +116,7 @@
 
    or use :default-initargs in your class definition:
 
-   (defclass book-form (mito-admin::form)
+   (defclass book-form (cosmo-admin::form)
      ()
      (:default-initargs
       :model 'book))
@@ -193,7 +193,7 @@
 
   Example: specialize methods for your database models like so:
 
-  (defmethod mito-admin::print-slot (o (slot (eql 'tags)))
+  (defmethod cosmo-admin::print-slot (o (slot (eql 'tags)))
     ;; user friendly, coma-separated list of tags
     ;; to represent a many-to-many relationship.
     (when o
@@ -308,7 +308,7 @@
      (log:debug "slot ~a is unbound in ~a. Try funcall-ing the slot symbol" slot o)
      ;; If slot as a function is bound, call it.
      ;; When testing manually, don't forget fully-qualified packages ;)
-     ;; (mito-admin::collect-fields-values *COOKBOOK* '(COSMO-ADMIN-DEMO::TAGS))
+     ;; (cosmo-admin::collect-fields-values *COOKBOOK* '(COSMO-ADMIN-DEMO::TAGS))
      ;; => call the #'tags function. Must be user-defined.
      (when (fboundp slot)
        (funcall slot o)))
@@ -425,7 +425,7 @@
 
   We can specialize this method on a model and a field (symbols):
 
-    (defmethod mito-admin::render-slot ((obj book) (slot (eql 'shelf)))
+    (defmethod cosmo-admin::render-slot ((obj book) (slot (eql 'shelf)))
        (name (shelf obj)))
 
   See also PRINT-SLOT, which uses bare values and doesn't try to format the output.

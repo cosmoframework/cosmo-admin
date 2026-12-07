@@ -1,11 +1,11 @@
 
-(in-package :mito-admin)
+(in-package :cosmo-admin)
 
 ;; We have Mito *tables*
 ;; (BOOK PLACE PLACE-COPIES CONTACT CONTACT-COPIES BASKET BASKET-COPIES USER ROLE USER-ROLE ROLE-COPY SELL SOLD-CARDS SHELF PAYMENT-METHOD)
 
 (djula:add-template-directory
- (print (asdf:system-relative-pathname "mito-admin" "templates/")))
+ (print (asdf:system-relative-pathname "cosmo-admin" "templates/")))
 
 (defparameter *admin-index* (djula:compile-template* "index.html"))
 (defparameter *admin-table* (djula:compile-template* "table.html"))
@@ -16,7 +16,7 @@
 ;;; - more settings.
 
 (defvar *tables* '()
-  "List of tables names to include in the admin dashboard. Override with the MITO-ADMIN:TABLES method.")
+  "List of tables names to include in the admin dashboard. Override with the COSMO-ADMIN:TABLES method.")
 
 ;; Specialize for an admin app?
 (defgeneric tables ()
@@ -100,7 +100,7 @@
   Example:
 
    ;; in your application's in-package
-   (defmethod mito-admin:additional-search-columns ((table (eql 'book)))
+   (defmethod cosmo-admin:additional-search-columns ((table (eql 'book)))
      '(shelf mito.dao.mixin::created-at read-date))
 ")
   (:method (table)

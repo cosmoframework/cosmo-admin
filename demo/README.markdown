@@ -1,5 +1,5 @@
 
-$ cd mito-admin/
+$ cd cosmo-admin/
 $ sbcl --load demo.lisp
 
 or

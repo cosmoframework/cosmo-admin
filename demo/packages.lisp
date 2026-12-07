@@ -2,7 +2,7 @@
 (uiop:define-package :cosmo-admin-demo
     (:use
      :cl
-     :mito-admin)
+     :cosmo-admin)
   (:import-from :serapeum
    :dict)
   (:export

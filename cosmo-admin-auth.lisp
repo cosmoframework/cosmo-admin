@@ -1,8 +1,8 @@
 
-(uiop:define-package :mito-admin-auth/v1
+(uiop:define-package :cosmo-admin-auth/v1
     (:use :cl))
 
-(in-package :mito-admin-auth/v1)
+(in-package :cosmo-admin-auth/v1)
 
 ;;
 ;; Users login.

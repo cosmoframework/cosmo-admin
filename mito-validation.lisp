@@ -1,5 +1,5 @@
 
-(in-package :mito-admin)
+(in-package :cosmo-admin)
 
 ;;;
 ;;; This is were cl-forms seems good at.

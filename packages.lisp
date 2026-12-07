@@ -1,5 +1,5 @@
 
-(uiop:define-package :mito-admin
+(uiop:define-package :cosmo-admin
     (:use :cl)
   (:import-from :serapeum
                 :dict)

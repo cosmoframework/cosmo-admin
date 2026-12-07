@@ -6,7 +6,7 @@ Specialize the `(tables)` method for your app.
 
 
 ~~~lisp
-(defmethod mito-admin::tables ()
+(defmethod cosmo-admin::tables ()
   '(
     book
     shelf
@@ -30,13 +30,13 @@ A form is necessary to display as well as to edit a record's fields.
 Create a form and specify the `model` slot:
 
 ```lisp
-(defclass book-form (mito-admin::form)
+(defclass book-form (cosmo-admin::form)
   ()
   (:default-initargs
    :model 'book))
 
 ;; or, we can use the DEFINE-FORMS macro:
-(mito-admin:define-forms '(shelf tag))
+(cosmo-admin:define-forms '(shelf tag))
 ```
 
 A form defines:
@@ -63,7 +63,7 @@ To choose what field(s) to search on, specialize `search-fields` on your form cl
 
 
 ~~~lisp
-(defmethod mito-admin::search-fields ((form book-form))
+(defmethod cosmo-admin::search-fields ((form book-form))
   "The fields we search on from the text search input."
   '(title))
 ~~~
@@ -93,17 +93,17 @@ column if they are present, which they are in our demo.
 
 methods at play:
 
-`mito-admin::slot-value?`: returns bare values. You don't have to touch it.
+`cosmo-admin::slot-value?`: returns bare values. You don't have to touch it.
 
-`mito-admin::print-slot`: returns a string. You can specialize it for your fields.
+`cosmo-admin::print-slot`: returns a string. You can specialize it for your fields.
 
-`mito-admin::render-slot`: returns custom HTML. You can specialize it.
+`cosmo-admin::render-slot`: returns custom HTML. You can specialize it.
 
 You can specialize one of these methods on your class, and on one of
 its slots. For example:
 
 ~~~lisp
-(defmethod mito-admin::render-slot ((obj book) (slot (eql 'title)))
+(defmethod cosmo-admin::render-slot ((obj book) (slot (eql 'title)))
   "We simply render a book title in a div."
   (format nil "<div> ~a </div>"
           (if (slot-boundp obj slot)
@@ -116,7 +116,7 @@ Mito, such as the `created-at` field, don't forget to fully name
 `created-at` with its package, which gives:
 
 ~~~lisp
-(defmethod mito-admin::render-slot ((obj book) (slot (eql 'mito.dao.mixin::created-at)))
+(defmethod cosmo-admin::render-slot ((obj book) (slot (eql 'mito.dao.mixin::created-at)))
   …)
 ~~~
 
@@ -132,9 +132,9 @@ many-to-many fields need special care.
 
 methods at play:
 
-`mito-admin:widgets`: in a hash-table, for each field specify its widget, a list of validators, etc.
+`cosmo-admin:widgets`: in a hash-table, for each field specify its widget, a list of validators, etc.
 
-`mito-admin::render-form-field`: full control to render custom HTML for each form field. Usually, the developer would choose the widget type and let the default rendering.
+`cosmo-admin::render-form-field`: full control to render custom HTML for each form field. Usually, the developer would choose the widget type and let the default rendering.
 
 You specialize the method on a class slot.
 
@@ -208,12 +208,12 @@ selected already) and the `:remaining-options`, that are available.
 
 
 ```lisp
-(defmethod mito-admin::render-form-field ((form book-form) (field (eql 'tags)) &key record errors value)
+(defmethod cosmo-admin::render-form-field ((form book-form) (field (eql 'tags)) &key record errors value)
   (let* ((all-options (mito:select-dao 'tag))
          (record-options (tags record))
          (remaining-options (set-difference all-options record-options :key #'mito:object-id)))
     (log:info all-options record-options remaining-options)
-    (djula:render-template* mito-admin::*template-select2-input* nil
+    (djula:render-template* cosmo-admin::*template-select2-input* nil
                             :name field
                             :record-options record-options
                             :remaining-options remaining-options

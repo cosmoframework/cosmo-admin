@@ -8,7 +8,7 @@
 ;; We can define forms manually.
 ;; (we can override default slots, but we can also override them by redefining the accessor methods)
 
-(defclass book-form (mito-admin::form)
+(defclass book-form (cosmo-admin::form)
   ()
   (:default-initargs
    ;; Important: our model.
@@ -25,7 +25,7 @@
    ))
 
 ;; and we can use the DEFINE-FORMS macro:
-(mito-admin:define-forms '(shelf tag))
+(cosmo-admin:define-forms '(shelf tag))
 ;; This creates a SHELF-FORM and a TAG-FORM class, with their :model slot set to SHELF or TAG.
 
 ;; Later on, create an instance of the form:
@@ -33,12 +33,12 @@
 ;; (make-instance 'shelf-form)
 
 
-;; To exclude fields, we can also specialize the method mito-admin:exclude-fields, but
+;; To exclude fields, we can also specialize the method cosmo-admin:exclude-fields, but
 ;; it's best to use the slot :exclude-fields in the class definition,
 ;; because the method will exclude other fields ending in -ID by default.
 ;; Otherwise, we have to list these shelf-id and tags-id too.
 #++
-(defmethod  mito-admin:exclude-fields (book-form)
+(defmethod  cosmo-admin:exclude-fields (book-form)
   "Field names (symbols) to exclude from the creation form.
   List all of them, including the intermediate table fields like shelf-id and tags-id."
   '(title-ascii
@@ -73,11 +73,11 @@
 ;;; - otherwise, simply use a text input.
 
 ;; Here, we only use this method to use a :textarea widget for the 'review field.
-(defmethod mito-admin:widgets ((form book-form))
+(defmethod cosmo-admin:widgets ((form book-form))
   ;; Here we don't use another class to not bother with special :widget slots and a metaclass…
   (dict
        ;; A :text column is rendered with a :textarea widget.
-       ;; 'review (list :widget :textarea :validator #'mito-admin::validate-ok)
+       ;; 'review (list :widget :textarea :validator #'cosmo-admin::validate-ok)
 
         ;; TODO: that's the goal: have a short way to define the widget, guess everything properly without writing the render-form-field method.
 
@@ -131,24 +131,24 @@
 
         ;; If we really wanted to render things differently, again,
         ;; we could subclass the render-form-field method (where the field equals 'tags),
-        ;; and we could use the template for the select2 widget (mito-admin::*template-select2-input*).
+        ;; and we could use the template for the select2 widget (cosmo-admin::*template-select2-input*).
 
         ;; 'date-publication (list :widget :datetime-local)  ;; xxx: more input fields.
         ;; and same with a many-to-many.
   ))
 
 ;; Example: render custom HTML for a form and a given field.
-;; We subclass the method mito-admin::render-form-field
+;; We subclass the method cosmo-admin::render-form-field
 ;; and return an HTML string.
 ;; (here we simply render a select by using a built-in template,
 ;; this is equivalent to the line of config above.)
 #++
-(defmethod mito-admin::render-form-field ((form book-form) (field (eql 'shelf)) &key record errors value)
+(defmethod cosmo-admin::render-form-field ((form book-form) (field (eql 'shelf)) &key record errors value)
   "We override how the book.shelf field is rendered for the form."
   (declare (ignorable record errors value))
   ;; NB: record usually is the primary object (book), here value is a shelf object.
   (let ((shelves (mito:select-dao field)))
-    (djula:render-template* mito-admin::*template-select-input* nil
+    (djula:render-template* cosmo-admin::*template-select-input* nil
                             :name field
                             :options shelves
                             :selected-option-id (or (ignore-errors

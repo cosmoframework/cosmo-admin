@@ -6,7 +6,7 @@
 ;;
 
 ;; This is needed to solve the issue of finding a 'book symbol across packages:
-(mito-admin:register-app :cosmo-admin-demo)
+(cosmo-admin:register-app :cosmo-admin-demo)
 
 ;;; How should we print those BOOK and SHELF objects to the user?
 ;;; Typically, those appear as the title of a view page,
@@ -26,7 +26,7 @@
 
 ;; no need:
 #+(or)
-(defmethod mito-admin::print-record ((o book))
+(defmethod cosmo-admin::print-record ((o book))
   (or (title o)
       ;; and… just in case, print-object as it is,
       ;; (but remove the #< > of the lisp notation)
@@ -40,9 +40,9 @@
 ;; the cover URL should be rendered as a URL.
 ;; For this, we can specialize the RENDER-SLOT method.
 
-(defmethod mito-admin::render-slot ((obj book) (slot (eql 'cover-url)))
+(defmethod cosmo-admin::render-slot ((obj book) (slot (eql 'cover-url)))
   "A book cover URL must be a <a> tag with an href."
-  (let ((val (or (mito-admin::slot-value? obj slot)
+  (let ((val (or (cosmo-admin::slot-value? obj slot)
                  "")))
     (if (str:non-blank-string-p val)
         (format nil "<a href=\"~a\"> ~a </a>" val val)
@@ -55,19 +55,19 @@
 
 
 #+(or)
-(defmethod mito-admin::print-slot (o (slot (eql 'shelf)))
+(defmethod cosmo-admin::print-slot (o (slot (eql 'shelf)))
   ;; <2026-04-11> just call print-record on the shelf ?!
   (when o
     (access:accesses o slot 'name)))
 
 #+(or)
-(defmethod mito-admin::print-slot (o (slot (eql 'tags)))
+(defmethod cosmo-admin::print-slot (o (slot (eql 'tags)))
   "User-friendly view of comma-separated tags when viewing a book record."
   (when o
     (str:join ", " (mapcar #'name (tags o)))))
 
 #+(or)
-(defmethod mito-admin::render-slot ((obj book) (slot (eql 'title)))
+(defmethod cosmo-admin::render-slot ((obj book) (slot (eql 'title)))
   "We simply render a book title in a div."
   (format nil "<div> ~a </div>"
           (if (slot-boundp obj slot)
@@ -75,21 +75,21 @@
               "")))
 
 #+(or)
-(defmethod mito-admin::render-slot ((obj book) (slot (eql 'shelf)))
+(defmethod cosmo-admin::render-slot ((obj book) (slot (eql 'shelf)))
   "Here we just represent a shelf with a string.
   It could be more complex HTML. For example the edit widget is a select.
 
   OBJ is a Mito record."
   (name (shelf obj))
   ;; so no need for my previous call which I debugged for so long lol:
-  ;; (let ((val (or (mito-admin::slot-value? obj slot) ""))) val)
+  ;; (let ((val (or (cosmo-admin::slot-value? obj slot) ""))) val)
   )
 
 #++
 (render-slot p 'title)
 
 #+(or)
-(defmethod mito-admin::render-slot ((obj book) (slot (eql 'tags)))
+(defmethod cosmo-admin::render-slot ((obj book) (slot (eql 'tags)))
   ;; this is also inferred in collect-fields-values by slot-value?
   ;; Could this be inferred in base render-slot too?
 
@@ -97,12 +97,12 @@
   ;; (str:join ", " (mapcar #'name (funcall slot obj)))
 
   ;; this should be inferred in the base render-slot :)
-  (mito-admin::field-value-to-string
+  (cosmo-admin::field-value-to-string
              (slot-value? obj slot))
   )
 
 ;;;
 ;;; Optional: show other columns in the search results.
 ;;;
-(defmethod mito-admin:additional-search-columns ((table (eql 'book)))
+(defmethod cosmo-admin:additional-search-columns ((table (eql 'book)))
   '(shelf mito.dao.mixin::created-at read-date tags))

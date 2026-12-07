@@ -12,7 +12,7 @@
 
   :depends-on (
                ;; :cosmo-admin
-               :mito-admin
+               :cosmo-admin
                )
   :components ((:file "packages")
                (:file "models")
